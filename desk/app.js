@@ -20,15 +20,37 @@ const option=(p,id,plan=view.plan)=>plan.choices.find(x=>x.id===p).options.find(
 const verified=id=>!!quotes[id];
 const list=arr=>arr.map(shop).join(', ');
 const count=obj=>Object.keys(obj).length;
+let unavailable=false,checkingInventory=false;
+function connection(lost){
+ unavailable=lost;
+ $('connection').hidden=!lost||!['desk','lab','overview'].includes(screen);
+ if(lost){
+   $('answer').hidden=true;
+   $('connectMessage').textContent=pending()?'Check the original receipt when the connection returns. No request will be repeated.':'The inventory below may have changed. Refresh before making a decision.';
+ }
+ for(const id of ['cards','startHint','opportunity','activeHold','lab','settingsRow','agentForm'])$(id).inert=lost;
+}
 function apply(next){
   refreshId++;view=next;offset=Date.parse(next.now)-Date.now();
-  draw();
+  connection(false);draw();
 }
 async function reload(){
  const id=++refreshId;
- const data=await api('inventory');
- if(id===refreshId)apply(data);
+ try{
+   const data=await api('inventory');
+   if(id===refreshId)apply(data);
+ }catch(e){
+   if(id===refreshId){connection(true);draw()}
+   throw e;
+ }
 }
+$('reconnect').onclick=call(async()=>{
+ if(checkingInventory)return;
+ checkingInventory=true;
+ $('reconnect').disabled=true;
+ try{await reload();notify('Inventory refreshed.')}
+ finally{checkingInventory=false;$('reconnect').disabled=false}
+});
 async function start(){
  const hint=setTimeout(()=>{$('loading').textContent='The free event service is waking up. This first visit can take about a minute.'},5000);
  try{
@@ -114,6 +136,7 @@ const run=initAgent({
  progress,
  before:async question=>{
     if(!view)return {message:'The demo service is starting. You can try the interactive example while you wait.'};
+    if(unavailable)return {message:'Refresh the inventory first.'};
     if(working||pending())return {message:'Wait for the current request or check its receipt first.'};
     if(!printing)return {question};
     const p=current(),{error,values}=readChanges(question,p.constraints);
@@ -141,11 +164,12 @@ const run=initAgent({
     const plan=await api('proposals',{checked:ids});
     return (ids.length<3?'Partial check using '+list(ids)+'. ':'')+comparison(plan,turnPass);
  },
+ failed:()=>{quotes={};seen={};calculation=null;for(const {id} of shops)progress(id,'idle')},
  done:()=>{inTurn=false;endMap();draw()}
 });
 async function review(id,releasing=false,move=null){
- if(working||inTurn||pending())return;
- working=true;
+ if(working||inTurn||pending()||unavailable)return;
+ working=true;draw();
  try{
    if(!releasing&&!verified(id)){
      const results=await run('Compare '+shop(id)+' for this request.',id);
@@ -158,7 +182,8 @@ async function review(id,releasing=false,move=null){
      notify(move?'Hold moved. Original timer preserved.':releasing?'Slot released':'Temporary hold confirmed');
    }
   }finally{
-   working=false;await reload();
+   try{await reload()}catch{ /* The connection banner keeps recovery available. */ }
+   finally{working=false;draw()}
    if(screen==='desk'&&$('opportunity').firstChild)$('activeHold').scrollIntoView({block:'center'});
  }
 }
@@ -168,7 +193,7 @@ function notice(){
  if(op)$('recover').onclick=call(async()=>{
    const receipt=await api('operations/'+op);
    if(receipt.result.reason==='pending'){notify('No decision yet. Check again shortly.');return}
-   remember(null);clearLab();choose(receipt.pass);await reload();
+   await reload();remember(null);clearLab();choose(receipt.pass);
    const h=receipt.hold;
    modal('Recovered · '+short(op),'Receipt found',pair('Provider',shop(receipt.slot))+pair('Decision',receipt.result.reason)+pair('Now',h?h.state:'No hold')+'<p>This was a status read. No request was repeated.</p><div class="buttons"><button class="primary" data-close>Done</button></div>');
  });
@@ -178,23 +203,26 @@ function timer(){
  const h=active();if(!h)return;
  const n=Math.max(0,Math.ceil((Date.parse(h.expires_at)-Date.now()-offset)/1000));
  $('timer').textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
- if(n===0&&!working&&!inTurn)reload().catch(()=>{});
+ if(n===0&&!working&&!inTurn&&!unavailable&&!checkingInventory){
+   checkingInventory=true;
+   reload().catch(()=>{}).finally(()=>{checkingInventory=false});
+ }
 }
 function draw(){
  if(!view)return;
  const c=current().constraints,h=active();
  $('profile').innerHTML='<span class="avatar '+who+'">'+person(who)[0]+'</span>'+person(who)+icon('down',15);
- $('profile').disabled=inTurn;
+ $('profile').disabled=inTurn||working;
  if(printing)$('query').placeholder='Can I make my '+clock(c.deadline)+' session?';
- $('query').disabled=inTurn;$('send').disabled=inTurn;
+ $('query').disabled=inTurn||working;$('send').disabled=inTurn||working;
  $('send').innerHTML=inTurn?'Checking…':(printing?'Check shops ':'Check sites ')+icon('right',18);
  if(printing){
- $('settingsRow').innerHTML='<span>'+icon('sheet',16)+' A0 portrait</span><span>'+icon('clock',16)+' '+clock(c.deadline)+' session</span><span>'+icon('money',16)+c.budget/100+' budget</span><button id="edit" '+(inTurn||h?'disabled':'')+'>'+icon('edit',15)+' Edit</button>';
+ $('settingsRow').innerHTML='<span>'+icon('sheet',16)+' A0 portrait</span><span>'+icon('clock',16)+' '+clock(c.deadline)+' session</span><span>'+icon('money',16)+c.budget/100+' budget</span><button id="edit" '+(inTurn||working||h?'disabled':'')+'>'+icon('edit',15)+' Edit</button>';
  $('edit').onclick=editRequest;
  }
  $('status').innerHTML=count(quotes)?'<span class="dot"></span>'+count(quotes)+' of 3 catalogs checked':'Preview · 1 unit per site';
  notice();
- $('activeHold').innerHTML=h?'<div class="holdRow spread"><div><b>'+icon('confirm',22)+' '+esc(shop(h.slot))+' held for '+person(who)+'</b><small>Receipt '+short(h.id)+' · '+titles[program]+' · Expires in <strong id="timer"></strong></small></div><button class="neutral" id="release" '+(pending()?'disabled':'')+'>Release slot</button></div>':'';
+ $('activeHold').innerHTML=h?'<div class="holdRow spread"><div><b>'+icon('confirm',22)+' '+esc(shop(h.slot))+' held for '+person(who)+'</b><small>Receipt '+short(h.id)+' · '+titles[program]+' · Expires in <strong id="timer"></strong></small></div><button class="neutral" id="release" '+(pending()||inTurn||working?'disabled':'')+'>Release slot</button></div>':'';
  if(h){$('release').onclick=call(()=>review(h.slot,true));timer()}
  const plan=view.plan;
  const busy=inTurn||working||!!pending();
@@ -206,7 +234,7 @@ function draw(){
    const f=option(who,s.id),best=plan.best[who]===s.id,first=plan.first[who]===s.id;
    const tag=({late:Math.abs(f.margin)+' min late',held:'Your hold',taken:'Already held',withdrawn:'Unavailable',budget:'Over budget',excluded:'Excluded'})[f.reason]||
     (best?(count(quotes)&&!verified(s.id)?'Preview pick':'Group pick'):first?'Fastest':'On time');
-   const disabled=inTurn||f.reason==='held'||!!(f.eligible&&(h||pending()));
+   const disabled=inTurn||working||f.reason==='held'||!!(f.eligible&&(h||pending()));
    const desc=f.reason==='late'?Math.abs(f.margin)+' min past cutoff':f.eligible?f.margin+' min to spare':tag;
    const btn=h&&f.eligible?'Pass in use':f.reason==='held'?'Slot held':f.reason?'View details':'Review slot';
    const chip=best&&!h?'pick':f.reason==='late'||f.reason==='budget'?'late':'standard';
@@ -272,7 +300,7 @@ function route(){
  if(screen==='kit')developer();
  if(screen==='plan')planner();
  if(!view){$('loading').hidden=screen==='kit'||screen==='plan';$('send').disabled=true}
- draw();window.scrollTo(0,0);showPanel();
+ connection(unavailable);draw();window.scrollTo(0,0);showPanel();
 }
 $('profile').onclick=profilePick;$('spark').innerHTML=icon('spark',21);
 $('logBtn').innerHTML=icon('activity',19)+'<span>Agent log</span>';$('settingsBtn').innerHTML=icon('sliders',19);
@@ -287,6 +315,7 @@ $('reset').onclick=call(async()=>{
 document.querySelector('.skip').onclick=e=>{e.preventDefault();$('main').focus()};
 window.addEventListener('hashchange',route);
 window.addEventListener('focus',()=>{if(screen!=='plan'&&view&&!inTurn&&!working&&!document.querySelector('dialog'))reload().catch(()=>{})});
+window.addEventListener('online',()=>{if(view&&unavailable&&screen!=='plan'&&!working&&!inTurn)$('reconnect').click()});
 setInterval(timer,1000);
 populatePrograms();network();initOverview();route();start();
 

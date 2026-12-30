@@ -8,6 +8,7 @@
 <link rel="icon" href="./mark.svg"><link rel="stylesheet" href="./base.css"><link rel="stylesheet" href="./desk.css">
 <link rel="stylesheet" href="./overview.css">
 <link rel="stylesheet" href="./program.css">
+<link rel="stylesheet" href="./showcase.css">
 </head>
 <body data-screen="overview">
 <a class="skip" href="#main">Skip to content</a>
@@ -21,22 +22,26 @@
  <div id="appTools" class="tools" hidden><button id="logBtn" title="Agent log" aria-label="Agent log"></button><button id="settingsBtn" title="Model settings" aria-label="Model settings" aria-expanded="false"></button><button title="Change participant" id="profile" aria-label="Change participant"></button></div>
 </div></header>
 <main class="shell" id="main" tabindex="-1">
+ <aside class="shell" id="connection" role="alert" hidden>
+  <div><strong>Inventory check interrupted</strong><p id="connectMessage"></p></div>
+  <button id="reconnect" class="neutral">Refresh inventory</button>
+ </aside>
  <section id="overview">
   <div class="intro">
     <div class="pitch">
-     <div class="overline"><i></i> Open infrastructure for the agentic web</div>
+     <div class="overline"><i></i> Open-source agent coordination</div>
      <h1>Limited resources.<br><span>More people served.</span></h1>
-     <p>AI agents compete for the same time, equipment and seats. OneSeat helps them coordinate across websites, find a place for more people and free up wasted capacity.</p>
-     <div class="actions"><button id="explore" class="primary">See how it works <svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.7" width="18" height="18" fill="none"><path d="M10 2v15m-6-6 6 6 6-6"/></svg></button><a href="#desk" class="neutral">Run the network <span aria-hidden="true">↗</span></a></div>
+     <p>When AI agents reserve backups across websites, someone else can lose their only option. OneSeat finds a switch that works for both people and asks before moving anyone.</p>
+     <div class="actions"><button id="explore" class="primary">Play the example <svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.7" width="18" height="18" fill="none"><path d="M10 2v15m-6-6 6 6 6-6"/></svg></button><a href="#desk" class="neutral" id="runCurrent">Run the agents <span aria-hidden="true">↗</span></a></div>
     </div>
-    <div id="artwork" role="img" aria-label="Four services connect to a shared check that allows only one hold per pass."></div>
+    <div id="artwork" role="group" aria-label="Preview resources"></div>
     <button id="motion" type="button" title="Pause animation" aria-label="Pause animation"></button>
   </div>
-  <div class="netRail"><div class="shell"><div><b>One network, four uses</b><span>Run the agents on sample inventory</span></div><div class="programs" id="homePrograms"></div></div></div>
+  <div class="netRail"><div class="shell"><div><b>Try a resource network</b><span>One desk · Three provider sites · Sample inventory</span></div><div class="programs" id="homePrograms"></div></div></div>
   <div class="darkBand" role="region" id="playground" aria-labelledby="playTitle">
    <div class="shell">
     <div class="simHead">
-      <div><div class="overline">The allocation problem</div><h2 id="playTitle">Who gets left out?</h2></div>
+      <div><div class="overline">Interactive example</div><h2 id="playTitle">Who gets left out?</h2></div>
       <div class="domainSwitch" role="group" aria-label="Choose a scenario"></div>
     </div>
     <div class="simBody">
@@ -53,13 +58,13 @@
       <button id="nextStage" class="primary"></button>
      </div>
     </div>
-    <div class="spread simFooter"><div class="flex"><button id="replay">Replay</button> <span>Sample choices · Runs locally · No bookings</span></div><a href="?program=repairs#desk" id="openNetwork">Run repair agents →</a></div>
+    <div class="spread simFooter"><div class="flex"><button id="replay" type="button">Replay</button> <span>Local example · No bookings</span></div><a href="?program=repairs#desk" id="openNetwork">Run repair agents →</a></div>
    </div>
   </div>
   <div class="networkPreview">
-   <div class="overline">Browser agents · Three provider sites</div>
+   <div class="overline">Try the browser agents</div>
    <div class="previewGrid">
-    <div><h2>Can a switch <br>help someone?</h2>
+    <div><h2>Ask the network.</h2>
      <p id="scenarioText"></p>
      <a class="inlineLink" href="#desk">Open the working network →</a>
     </div>
@@ -70,49 +75,41 @@
     </div>
    </div>
   </div>
-  <div class="architecture">
-   <div class="overline">OneSeat in four steps</div>
-   <h2>From request to recovery.</h2>
-   <div class="process">
-    <a href="#desk"><b>01 / Discover</b><h3>Ask the sites</h3><p>Each provider publishes a browser agent. You choose which sites can share their catalog.</p></a>
-    <a href="#plan"><b>02 / Allocate</b><h3>See who fits</h3><p>The planner checks each person’s limits, finds room for as many as possible and identifies shortages.</p></a>
-    <a href="#desk"><b>03 / Commit</b><h3>Keep holds safe</h3><p>You approve the exact terms. A shared database prevents two claims on a unit or two holds for one need.</p></a>
-    <a href="#lab"><b>04 / Reassign</b><h3>Open a spot</h3><p>When a move would help, the holder can approve a switch. Both changes succeed together or the old hold stays in place until expiry.</p></a>
-   </div>
-  </div>
   <section id="evidence" aria-labelledby="evidenceTitle">
    <div class="shell studyGrid">
     <div class="studyCopy">
      <div class="overline">Workshop simulation · 702 survey responses</div>
-     <h2 id="evidenceTitle">What if only a few people can switch?</h2>
-     <p>We used published student availability to simulate workshops from 2 to 3 pm. Of 669 people with a day that worked, first come left an average of 5.8 without a place.</p>
-     <p>Change the chance that a holder can move. Everyone else keeps their day. The number of seats stays the same.</p>
-     <a class="inlineLink" href="https://github.com/poshithNandyala/OneSeat/blob/main/research/README.md#after-people-have-chosen" target="_blank" rel="noreferrer">See the data and assumptions ↗</a>
+     <h2 id="evidenceTitle">When does a switch help?</h2>
+     <p>We tested a workshop schedule using real student availability. Pick a time to see how many more people could get a place if some holders agreed to move.</p>
+     <div class="legend"><span>Extra placements</span><span>Remaining gap</span><b id="gapValue"></b></div>
+     <div id="windows" role="group" aria-label="Choose a workshop time"></div>
+     <div class="axis"><span>Morning</span><span>Afternoon</span></div>
     </div>
     <div class="studyControl">
-     <label for="willingness">Assumed chance of volunteering <strong id="share"></strong></label>
+     <div class="spread studyTop"><span class="overline">Workshop time</span><b id="windowTime"></b></div>
+     <label for="willingness">Chance of volunteering <strong id="share"></strong></label>
      <input type="range" id="willingness" min="0" max="6" value="3" step="1">
      <div id="shareLabels" aria-hidden="true"></div>
      <div class="studyResult" aria-live="polite" aria-atomic="true">
-      <span><strong id="recovered"></strong> more people placed on average</span>
-      <div class="studyBar" aria-hidden="true"><i></i></div>
+      <span><strong id="recovered"></strong> additional placements on average</span>
+      <div class="figures"><div>First come<b id="baselineStudy"></b></div><div>After switches<b id="afterStudy"></b></div><div>Possible<b id="bestStudy"></b></div></div>
       <p id="rangeText"></p>
      </div>
-     <small>2,400 simulated runs per setting. Willingness is hypothetical. Actual attendance was never measured.</small>
     </div>
+    <div class="method"><span>2,400 simulations per setting. Willingness and capacity are hypothetical. A simple rule that prioritized people with fewer options also reached the maximum in all 11 windows. Actual attendance was never measured.</span><a class="inlineLink" href="https://github.com/poshithNandyala/OneSeat/blob/main/research/README.md#after-people-have-chosen" target="_blank" rel="noreferrer">Study methods ↗</a></div>
    </div>
   </section>
   <div class="checks">
-    <div class="overline">Test the rules</div>
-    <h2>Put the rules to the test.</h2>
+    <div class="overline">Explore the implementation</div>
+    <h2>What happens if…</h2>
     <div class="proofGrid">
-     <a href="#lab/recovery"><div class="miniArt" id="retryArt"></div><h3>Lose the first reply <span>↗</span></h3><p>Approve a hold, drop the response and try a second site. Check the original receipt to see which slot survived.</p><b>Run a database test →</b></a>
-     <a href="#plan"><div class="miniArt" id="planArt"></div><h3>Find the bottleneck <span>↗</span></h3><p>Start with the same inventory. Try voluntary switches, protect a pass and see where adding one more unit helps.</p><b>Open the planner →</b></a>
-     <a href="#kit/benchmark"><div class="miniArt" id="testArt"></div><h3>Check all 512 cases <span>↗</span></h3><p>For three people and three options, try every possible set of allowed pairings. Compare the result with an exhaustive count.</p><b>Run the benchmark →</b></a>
+     <a href="#lab/recovery"><div class="miniArt" id="retryArt"></div><h3>A reply disappears? <span>↗</span></h3><p>Approve a hold, drop the response and try a second site. Check the original receipt to see which slot survived.</p><b>Run a database test →</b></a>
+     <a href="#plan"><div class="miniArt" id="planArt"></div><h3>Demand exceeds supply? <span>↗</span></h3><p>Start with the same inventory. Try voluntary switches, protect a pass and see where adding one more unit helps.</p><b>Open the planner →</b></a>
+     <a href="#kit/benchmark"><div class="miniArt" id="testArt"></div><h3>Everyone’s needs change? <span>↗</span></h3><p>For three people and three options, try every possible set of allowed pairings. Compare the result with an exhaustive count.</p><b>Run the benchmark →</b></a>
     </div>
   </div>
   <div class="faq">
-   <div><div class="overline">Under the hood</div><h2>How it works</h2></div>
+   <div><div class="overline">Under the hood</div><h2>Questions</h2></div>
    <div class="questions">
     <details open><summary>What counts as one request?</summary><p>An organizer issues one pass for one need. All participating sites check the same record. One pass can have one active hold, and a slot can be held by only one pass. Unrelated websites and duplicate identities are outside that guarantee.</p></details>
     <details><summary>What decides who gets a spot?</summary><p>People set the options they can actually use. OneSeat looks for a plan that serves the most people, then minimizes total preference rank in the planner or arrival time in the print demo. A plan is a suggestion. Existing holds stay put.</p></details>

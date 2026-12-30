@@ -70,6 +70,7 @@ export function initAgent(hooks={}){
       const yes=await confirmBox('Partner permission · Read only','Ask '+p.brand+'?',
         '<p>Load this site’s agent in your browser and read its public offer for '+titles[program].toLowerCase()+'. No reservation will be made.</p><div class="tint"><b>'+esc(p.origin)+'</b><p>'+esc(info.requestText)+'</p></div>',
         'Allow once','Decline');
+      if(!active)return 'decline';
       audit(p.brand+(yes?' · allowed once':' · declined'));
       hooks.progress?.(p.id,yes?'reading':'skipped');
       if(!yes||!active)return 'decline';
@@ -94,6 +95,7 @@ export function initAgent(hooks={}){
       await engine.loadTop();
       const execute=engine.actions.execute.bind(engine.actions);
       engine.actions.execute=async(...args)=>{
+        if(!active)throw Error('This comparison has ended.');
         const receipts=await execute(...args);
         for(const receipt of receipts||[]){
           if(!active||receipt.status!=='succeeded')continue;
@@ -114,6 +116,7 @@ export function initAgent(hooks={}){
       audit('Turn finished · '+trace.events.filter(e=>e.kind==='model_call'&&e.phase==='end').length+' runtime steps');
       return collected;
     }catch(e){
+      active=false;hooks.failed?.();
       audit('Turn interrupted. No new reservation.');
       if(!settings.byokKey)console.warn(e.message);
       answer(settings.local?'Could not complete a local check. Start Ollama with llama3 installed, or switch to Guided demo.':'The agent could not finish this check. Try again or choose Guided demo in Model settings.');

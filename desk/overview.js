@@ -1,6 +1,7 @@
 import {$,icon,modal} from './ui.js';
 import {planSchedule} from './sdk/event.js';
 import {sculpture} from './sculpture.js';
+import {symbol} from './program-ui.js';
 import {survey} from './survey.js';
 
 // Rows describe what a person can use, in preference order. Zero rules out a
@@ -13,11 +14,14 @@ const scenarios=[
  {name:'Equipment',title:'Media lab · 3 cameras',asset:'camera',
   glyph:'M2 6h5l2-3h6l2 3h5v14H2zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
   slots:['Studio A','Studio B','Studio C'],ranks:[[2,3,1],[0,0,1],[1,2,0]],
-  why:'Noor can only collect at C. Ravi can reach A or B. Asha can pick up anywhere.'},
+  why:'Only Studio C has the 4K camera Noor needs. Ravi needs a longer loan. Asha can use any camera.'},
  {name:'Workshops',title:'Makerspace · 3 sessions',asset:'seat',
   glyph:'M3 5h18v16H3zM3 10h18M7 3v5m10-5v5M7 14h2m4 0h2m-8 3h2',
   slots:['Lab A','Lab B','Lab C'],ranks:[[3,1,2],[0,1,0],[0,0,1]],
-  why:'Noor can only attend Lab B and Ravi needs Lab C. All three labs work for Asha.'}
+  why:'Noor needs the beginner class in Lab B. Ravi can only make Lab C. Asha qualifies for all three.'},
+ {name:'Printing',title:'Poster · 3 print slots',asset:'print slot',slots:['North','Central','South'],
+  glyph:'M6 8V3h12v5m-12 9H2V8h20v9h-4M6 13h12v8H6zM18 11h.1',
+  ranks:[[1,3,2],[1,0,0],[0,1,2]],why:'Noor must collect at North. Ravi can use Central or South. In this example Asha can reach any shop.'}
 ];
 
 function customSummary(plan,baseline,slots,names){
@@ -33,7 +37,7 @@ function customSummary(plan,baseline,slots,names){
    return {
      why:prefs.join(' '),
      descriptions:[
-       'Each agent holds every available option its person can use.',
+       'Each person’s agents hold every remaining option that works.',
        'In order, give each person their favorite remaining option that works.',
        'Plan everyone’s options together, serving as many people as possible.'
      ],
@@ -43,6 +47,51 @@ function customSummary(plan,baseline,slots,names){
        n<3?`${new Intl.ListFormat('en').format(missing.people.map(i=>names[i]))} ${missing.people.length===1?'has':'have'} just ${missing.slots} usable ${missing.slots===1?'spot':'spots'}. ${3-n} must wait.`:n===start?'All three fit. First come also worked here.':`All three fit. Planning together makes room for ${n-start} more.`
      ]
    };
+}
+
+function resourceGallery(art,paused){
+ const ids=['equipment','repairs','workshops','poster'];
+ const titles=['Camera loan','Bike repair','Workshop seat','Poster printing'];
+ const positions=[[13.3,35],[82,32],[14.9,77],[83.2,77]];
+ art.innerHTML=sculpture()+ids.map((id,i)=>`<button class="orbit" type="button" data-preview="${id}" aria-label="Preview ${titles[i].toLowerCase()}" style="left:${positions[i][0]}%;top:${positions[i][1]}%">${symbol(id,29)}</button>`).join('')+
+   `<div class="carousel"><button id="backArt" aria-label="Previous resource">${icon('right',16)}</button><a id="resourceLink"></a><button id="forwardArt" aria-label="Next resource">${icon('right',16)}</button></div>`;
+ let current=0,timer=0,auto=true;
+ const manual=i=>{auto=false;show(i)};
+ function show(index){
+   current=(index+ids.length)%ids.length;
+   const active=ids[current];
+   for(const obj of art.querySelectorAll('[data-object]'))obj.classList.toggle('on',obj.dataset.object===active);
+   for(const btn of art.querySelectorAll('[data-preview]'))btn.setAttribute('aria-pressed',btn.dataset.preview===active);
+   for(const el of $('homePrograms').children)el.classList.toggle('featured',el.dataset.program===active);
+   $('resourceLink').textContent=titles[current]+' ↗';
+   $('resourceLink').setAttribute('aria-label','Open '+titles[current].toLowerCase()+' agents');
+   $('resourceLink').href='?program='+active+'#desk';
+   $('runCurrent').href=$('resourceLink').getAttribute('href');
+   art.dataset.current=active;
+   clearTimeout(timer);
+   if(auto)timer=setTimeout(advance,6200);
+ }
+ function advance(){
+   if(!auto)return;
+   if(paused()||document.querySelector(".actions").matches(":hover,:focus-within")||document.hidden||art.classList.contains('offscreen')||art.matches(':hover,:focus-within')){
+     timer=setTimeout(advance,1300);return;
+   }
+   show(current+1);
+ }
+ art.querySelectorAll('.orbit').forEach((node,i)=>node.onclick=()=>manual(i));
+ $('forwardArt').onclick=()=>manual(current+1);
+ $('backArt').onclick=()=>manual(current-1);
+ for(const el of $('homePrograms').children){
+   el.onpointerenter=e=>{if(e.pointerType==='mouse')show(ids.indexOf(el.dataset.program))};
+   el.onfocus=()=>show(ids.indexOf(el.dataset.program));
+ }
+ let x,y;
+ art.addEventListener('touchstart',e=>{x=e.touches[0]?.clientX;y=e.touches[0]?.clientY},{passive:true});
+ art.addEventListener('touchend',e=>{
+   const dx=e.changedTouches[0]?.clientX-x,dy=e.changedTouches[0]?.clientY-y;
+   if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.6)manual(current+(dx>0?-1:1));
+ },{passive:true});
+ show(current);
 }
 
 function simulator(){
@@ -80,7 +129,6 @@ function simulator(){
    };
  }
  $('availability').innerHTML=icon('sliders',15)+'Change availability';
- $('availability').onclick=customize;
  function update(){
    const {title,slots,asset}=scenarios[domain];
    const ranks=overrides[domain]||scenarios[domain].ranks;
@@ -99,7 +147,7 @@ function simulator(){
    let outcomes=[
     'Two people are waiting while one person holds three spots.',
     `One spot is free, but Noor can only use ${slots[plan.first[0]]}.`,
-    `Everyone has an option they can use. This is a proposed plan, ready for review.`
+    `If Asha agrees to switch, Noor can take ${slots[plan.first[0]]}. All three fit with the same resources.`
    ];
    if(overrides[domain])({descriptions,outcomes,why}=customSummary(plan,baseline,slots,names));
    $('assignments').textContent=slots.map((s,j)=>s+' '+(names[owners[j]]||'free')).join(', ');
@@ -109,9 +157,9 @@ function simulator(){
      button.querySelector('small').textContent=descriptions[i];
    });
    $('domainTitle').textContent=title;
-   const chosen=['repairs','equipment','workshops'][domain];
+   const chosen=['repairs','equipment','workshops','poster'][domain];
    $('openNetwork').href='?program='+chosen+'#desk';
-   $('openNetwork').textContent='Run the '+['repair','equipment','workshop'][domain]+' agents →';
+   $('openNetwork').textContent='Run the '+['repair','equipment','workshop','printing'][domain]+' agents →';
    $('constraints').textContent=why;
    graph.querySelectorAll('.party').forEach((node,i)=>node.classList.toggle('waiting',!owners.includes(i)));
    graph.querySelectorAll('.unit').forEach((node,j)=>{
@@ -124,15 +172,46 @@ function simulator(){
      const y=30+60*owner,z=30+60*j,d=`M0 ${y} C92 ${y} 108 ${z} 200 ${z}`;
      return `<g class="person${owner}" style="--delay:${j*.095}s"><path class="rail" d="${d}"/><path class="travel" d="${d}" pathLength="100"/><path class="pulse" d="${d}" pathLength="100"/></g>`;
    }).join('');
+   $('playground').dataset.step=stage;
    $('served').innerHTML=`<b>${served}</b> / 3 <span>people served</span>`;
    $('consequence').textContent=outcomes[stage];
+   graph.querySelectorAll('.party').forEach((node,i)=>node.dataset.state=owners.includes(i)?'matched':'waiting');
    const next=$('nextStage');
    next.innerHTML=stage===2?icon('reset',16)+' Compare again':(stage?'Plan for the group':'Limit to one hold')+icon('right',16);
  }
- $('replay').onclick=update;
- for(const button of pick.children)button.onclick=()=>{domain=+button.dataset.domain;update()};
- for(const button of rules)button.onclick=()=>{stage=+button.dataset.stage;update()};
- $('nextStage').onclick=()=>{stage=(stage+1)%3;update()};
+ let playTimer,playing=false;
+ function stop(){
+   clearTimeout(playTimer);
+   playing=false;
+   $('replay').innerHTML=icon('reset',14)+'Replay';
+   $('playground').classList.remove('playing');
+ }
+ function play(){
+   if(playing){stop();return}
+   if(document.body.classList.contains('still')){stage=0;update();return}
+   playing=true;stage=0;update();
+   $('playground').classList.add('playing');
+   $('replay').innerHTML='Ⅱ Pause';
+   function advance(){
+     if(document.hidden||graph.classList.contains('offscreen')||document.body.classList.contains('still')){stop();return}
+     stage++;update();
+     if(stage===2)stop();else playTimer=setTimeout(advance,3600);
+   }
+   playTimer=setTimeout(advance,3600);
+ }
+ $('replay').onclick=play;
+ $('availability').onclick=()=>{stop();customize()};
+ for(const button of pick.children)button.onclick=()=>{stop();domain=+button.dataset.domain;update()};
+ for(const button of rules)button.onclick=()=>{stop();stage=+button.dataset.stage;update()};
+ $('nextStage').onclick=()=>{stop();stage=(stage+1)%3;update()};
+ $('explore').onclick=()=>{
+   const still=document.body.classList.contains('still');
+   domain=['repairs','equipment','workshops','poster'].indexOf($('artwork').dataset.current);
+   $('playground').scrollIntoView({behavior:still?'instant':'smooth'});
+   stop();play();
+ };
+ addEventListener('hashchange',stop);
+ $('motion').addEventListener('click',stop);
  update();
 }
 
@@ -155,23 +234,45 @@ function miniatures(){
 }
 
 function evidence(){
- const {rows,window,initialMean}=survey.change;
- const gap=survey.stats[window-1].exact-initialMean;
+ const {windows,stats,dayOrders}=survey;
  const input=$('willingness');
- $('shareLabels').innerHTML=rows.map(r=>'<span>'+r.willingnessThresholdPct+'%</span>').join('');
- input.oninput=()=>{
-   const r=rows[input.valueAsNumber],pct=r.willingnessThresholdPct+'%';
+ let selected=6;
+ const hours=['Before 9 am','9–10 am','10–11 am','11 am–noon','Noon–1 pm','1–2 pm','2–3 pm','3–4 pm','4–5 pm','5–6 pm','After 6 pm'];
+ const ticks=['<9','9','10','11','12','1','2','3','4','5','6+'];
+ const gap=i=>+(stats[i].exact-stats[i].firstMean).toFixed(2);
+ const peak=Math.max(...stats.map((_,i)=>gap(i)));
+ const runs=dayOrders*windows[0].draws;
+ const chart=$('windows');
+ chart.innerHTML=hours.map((label,i)=>`<button type="button" aria-label="${label}, average gap ${gap(i)}" title="${label} · ${gap(i)} places">
+   <span style="height:${Math.max(3,100*gap(i)/peak)}%"><i></i></span><b>${ticks[i]}</b></button>`).join('');
+ $('shareLabels').innerHTML=windows[0].rows.map(r=>'<span>'+r.willingnessThresholdPct+'%</span>').join('');
+ const number=v=>Number(v).toLocaleString('en-US',{maximumFractionDigits:2});
+ function show(){
+   const row=i=>windows[i].rows[input.valueAsNumber];
+   const t=stats[selected],r=row(selected),pct=r.willingnessThresholdPct+'%',missing=gap(selected);
+   const fraction=i=>gap(i)===0?0:Math.min(100,row(i).extraMean*100/gap(i));
+   $('gapValue').textContent='Gap '+number(missing);
    $('share').textContent=pct;
    input.setAttribute('aria-valuetext',pct+' chance of volunteering');
+   $('windowTime').textContent=hours[selected];
+   $('baselineStudy').textContent=number(t.firstMean);
+   $('afterStudy').textContent=number(r.matchMean);
+   $('bestStudy').textContent=number(t.exact);
    $('recovered').textContent='+'+r.extraMean.toFixed(2);
-   document.querySelector('.studyBar i').style.width=Math.min(100,100*r.extraMean/gap)+'%';
-   $('rangeText').textContent=Math.round(r.extraMean/gap*100)+'% of the initial gap closed. '+(r.extraMax?'Individual runs gained '+r.extraMin+' to '+r.extraMax+' places.':'With no volunteers, the initial assignments stand.');
- };
- input.oninput();
+   $('rangeText').textContent=missing===0?'First come already fit everyone who had a day available. No switches helped.':
+    !r.extraMax?'All current choices stay fixed. Nobody can free a place for another participant.':
+    `The gain ranged from ${r.extraMin} to ${r.extraMax} placements. ${number(r.unchanged)} of ${number(runs)} runs gained nothing.`;
+   Array.from(chart.children).forEach((b,i)=>{
+     b.setAttribute('aria-pressed',selected===i);
+     b.querySelector('i').style.height=fraction(i)+'%';
+   });
+ }
+ Array.from(chart.children).forEach((b,i)=>b.onclick=()=>{selected=i;show()});
+ input.oninput=show;
+ show();
 }
 export function initOverview(){
  evidence();
- $('artwork').innerHTML=sculpture();
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  let paused=false;
  function motion(off){
@@ -186,8 +287,9 @@ export function initOverview(){
  motion(reduced.matches);
  $('motion').hidden=reduced.matches;
  $('motion').onclick=()=>motion(!paused);
- $('explore').onclick=()=>$('playground').scrollIntoView({behavior:paused?'instant':'smooth'});
+
  const art=$('artwork');
+ resourceGallery(art,()=>paused);
  art.onpointermove=e=>{
    if(paused||e.pointerType!=='mouse')return;
    const box=art.getBoundingClientRect();

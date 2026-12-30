@@ -62,8 +62,14 @@ try{
   await p.emulateMedia({reducedMotion:'reduce'});
   await p.waitForSelector('#motion',{state:'hidden'});
   assert.equal(await p.locator('.wafer2').evaluate(el=>getComputedStyle(el).animationName),'none');
-  await p.click('#explore');
-  for(const domain of [0,1,2]){
+  for(const program of ['repairs','workshops','poster','equipment']){
+    await p.click('[data-preview="'+program+'"]');
+    assert.equal(await p.locator('#resourceLink').getAttribute('href'),'?program='+program+'#desk');
+    assert.equal(await p.locator('.model3d.on').getAttribute('data-object'),program);
+    await p.click('#explore');
+    assert.equal(await p.locator('#openNetwork').getAttribute('href'),'?program='+program+'#desk');
+  }
+  for(const domain of [0,1,2,3]){
     await p.click('[data-domain="'+domain+'"]');
     for(const stage of [0,1,2]){
       await p.click('[data-stage="'+stage+'"]');
@@ -84,6 +90,9 @@ try{
   await p.locator('#willingness').press('Home');
   for(let i=0;i<3;i++)await p.locator('#willingness').press('ArrowRight');
   await wait('#recovered','+5.52');
+  assert.equal(await p.locator('#windows button').count(),11);
+  await p.locator('#windows button').first().click();await wait('#rangeText','No switches helped');
+  await p.locator('#windows button').nth(6).click();await wait('#rangeText','96 of 2,400');
   await p.click('a[href="#lab/recovery"]');await p.waitForSelector('#testStep');
   await goto('overview');await p.click('a[href="#kit/benchmark"]');await p.waitForSelector('#benchRun');
   await goto('overview');
@@ -225,8 +234,10 @@ try{
     await p.click('#moveHold');await wait('dialog[open]','Switch your hold');
     await yes();await wait('#takeTurn','View as Noor');
     assert.equal(await p.locator('.best [data-id]').getAttribute('data-id'),to);
+    await wait('.impactMap','Available');
     await p.click('#takeTurn');
     await p.click('[data-id='+from+']');await yes();await wait('#activeHold','held for Noor');
+    await wait('#opportunity','2 of 3 people have active holds');
     await p.reload();await wait('#activeHold','held for Asha');
     await p.click('#release');await yes();await p.waitForSelector('#release',{state:'detached'});
     if(program!=='poster'){
@@ -239,6 +250,40 @@ try{
     await p.click('#reset');await yes();await wait('#toast','Fresh sample');
     console.log('PASS '+program+' reads, allocation, decline, atomic switch, second participant and reload');
   }
+  // Interrupt reads in this test browser. Writes use a private sample room.
+  let visits=0;
+  const sessionPath=sites.desk.origin+'/v1/session',stock=sites.desk.origin+'/v1/inventory';
+  const unavailable=route=>route.fulfill({status:503,contentType:'text/plain',body:'Retry later'});
+  await p.route(sessionPath,route=>++visits===1?unavailable(route):route.fallback());
+  await p.goto(sites.desk.origin+'/?program=repairs#desk');
+  await p.waitForSelector('#edit');
+  assert.equal(visits,2);
+  await p.unroute(sessionPath);
+  await p.click('#reset');await yes();await wait('#toast','Fresh sample');
+  let checks=0,holds=0;
+  await p.click('#tryFirst');await consent('north');await wait('dialog[open]','Review your hold');
+  // Lose the decision and the next two inventory reads after the actual commit.
+  await p.route(stock,route=>{checks++;return unavailable(route)});
+  await p.route(sites.desk.origin+'/v1/holds',async route=>{
+    holds++;
+    const res=await route.fetch({maxRetries:0,timeout:45000});
+    assert(res.ok());return route.abort('failed');
+  });
+  await yes();
+  await wait('#connection','Inventory check interrupted');
+  assert(await p.locator('#cards').evaluate(el=>el.inert));
+  assert.equal(holds,1);assert.equal(checks,2);
+  await p.unroute(stock);
+  await p.click('#reconnect');await p.waitForSelector('#connection',{state:'hidden'});
+  await wait('#activeHold','held for Asha');
+  await p.click('#recover');await wait('dialog[open]','Receipt found');await p.keyboard.press('Escape');
+  assert.equal(holds,1);
+  await p.unroute(sites.desk.origin+'/v1/holds');
+  await p.click('#moveHold');await consent('south');await wait('dialog[open]','Switch your hold');
+  await yes();await wait('#takeTurn','View as Noor');
+  await wait('.impactMap','South Hub');
+  await p.click('#release');await yes();await p.waitForSelector('#release',{state:'detached'});
+  console.log('PASS Session retry, interrupted inventory, lost response, one write and selective switch');
   await p.goto(sites.desk.origin+'/#desk');await p.waitForSelector('#edit');
   for(const width of [320,390,768,1024,1280]){
     await p.setViewportSize({width,height:830});
@@ -251,7 +296,7 @@ try{
       }
       if(route==='overview'){
         if(width===390)await p.screenshot({path:out+'/overview-phone.png',animations:'disabled'});
-        for(const sel of ['.pitch','.domainSwitch','.board','#graph','#tryForm','.studyControl','.questions']){
+        for(const sel of ['.pitch','.domainSwitch','.board','#graph','#tryForm','.studyControl','#windows','.questions']){
           assert(await p.locator(sel).evaluate(el=>el.scrollWidth<=el.clientWidth+1),sel+' clipped at '+width);
         }
       }

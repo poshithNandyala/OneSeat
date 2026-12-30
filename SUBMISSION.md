@@ -25,7 +25,7 @@ Organizers can use the [capacity planner](https://oneseat-poshith.vercel.app/#pl
 ## What we tested
 
 - In all 512 small eligibility patterns, the planner matched the maximum possible attendance. First come did so in 417 patterns and fewest-options-first in 497. The counts describe this experiment only.
-- We simulated workshop matching with 702 completed survey responses. A fewest-options-first baseline tied the exact solver for attendance across every time window. In a [separate simulation](https://oneseat-poshith.vercel.app/#overview/evidence) starting *after* first-come allocation in the 2–3 pm window, assuming a 10% chance that a holder could switch produced 5.52 extra matches on average across 2,400 combinations. Some runs gained zero. We have not measured actual willingness or attendance at a live event.
+- We simulated workshop matching with 702 completed survey responses. A fewest-options-first baseline tied the exact solver for attendance across every time window. In a [separate simulation](https://oneseat-poshith.vercel.app/#overview/evidence) starting *after* first-come allocation in the 2–3 pm window, assuming a 10% chance that a holder could switch produced 5.52 extra matches on average across 2,400 combinations. 96 of those runs gained zero. Two other time windows gained nothing at any tested willingness level. We have not measured actual willingness or attendance at a live event.
 - Across 200 pairs of competing database requests, exactly one succeeded per pair.
 - All four sites are part of this project. Each program uses its own pool of sample inventory. The demonstration assumes a trusted organizer and valid passes. No third-party bookings, payments or external orders take place.
 
@@ -35,11 +35,11 @@ Use a new room with the default settings. Record your own explanation in English
 
 | Seconds | Action | Point to explain in your own words |
 | --- | --- | --- |
-| 0–12 | On the homepage choose See how it works. Show the first two rules. | Asha can take any time. Noor needs nine. One hold each can still leave someone out. |
+| 0–12 | Choose the bicycle illustration and select Play the example. Let the three stages play. | Asha can take any time. Noor needs nine. One hold each can still leave someone out. |
 | 12–33 | Launch the repair network. Choose Check sites. Grant each read and show the Agent log. | Explain the guided model, three published networks and read permissions. |
 | 33–59 | As Asha, review North Hub and hold it. Review the switch and approve. Choose View as Noor. | Two people fit before the move and three after. The original timer stays. Noor makes her own decision. |
 | 59–72 | Show Equipment, the available cameras and the group pick. | The same code can free the only 4K camera for someone who needs it. |
-| 72–89 | In Capacity planner, preview changes, protect a participant and test additional capacity. | An organizer can distinguish a fixable mismatch from an actual shortage. |
+| 72–89 | Show the workshop chart. Compare the 2–3 pm result with before 9 am, then show Capacity planner. | Say that these are simulated assignments using published availability. Some schedules already work. |
 | 89–106 | In a fresh program room, open the lab. Prepare both requests. Approve South, try North and recover South. | A lost reply still leaves one recorded commitment. |
 | 106–110 | Show the developer kit. | Other sites can reuse the planners and adapters. |
 

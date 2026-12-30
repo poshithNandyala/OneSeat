@@ -16,14 +16,29 @@ const reasons={
 };
 export const reasonText=code=>reasons[code]||'The service could not verify the outcome.';
 export async function api(path,body,method,drop=false){
- const response=await fetch('/v1/'+path,{method:method||(body?'POST':'GET'),headers:{'X-OneSeat':'desk','X-OneSeat-Program':program,...(body?{'Content-Type':'application/json'}:{}),...(drop?{'X-Demo-Drop':'after-commit'}:{})},
-   body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(['session','rooms'].includes(path)?95000:15000)});
- const data=await response.json();
- if(!response.ok){
-   const code=data.result?.reason||data.reason;
-   const e=new Error(reasonText(code));e.code=code;e.result=data;e.status=response.status;throw e;
+ const verb=method||(body?'POST':'GET');
+ const until=Date.now()+(['session','rooms'].includes(path)?95000:15000);
+ // Only retry a read, once, within its original timeout.
+ for(let attempt=0;attempt<2;attempt++){
+   try{
+     const response=await fetch('/v1/'+path,{method:verb,cache:'no-store',
+       headers:{'X-OneSeat':'desk','X-OneSeat-Program':program,...(body?{'Content-Type':'application/json'}:{}),...(drop?{'X-Demo-Drop':'after-commit'}:{})},
+       body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(Math.max(1,until-Date.now()))});
+     const data=await response.json().catch(()=>null);
+     if(!response.ok||!data||typeof data!=='object'){
+       const code=data?.result?.reason||data?.reason;
+       const e=new Error(code?reasonText(code):'The service is unavailable. Check your connection and try again.');
+       e.code=code;e.result=data;e.status=response.status;throw e;
+     }
+     return data;
+   }catch(e){
+     if(attempt===0&&verb==='GET'&&!body&&(!e.status||[502,503,504].includes(e.status))&&until-Date.now()>900){
+       await new Promise(resolve=>setTimeout(resolve,480));continue;
+     }
+     if(e.status)throw e;
+     throw Error('Could not reach the event service. Check your connection.');
+   }
  }
- return data;
 }
 export async function prepare(state,pass,slot,hold=null,moving=false){
  const p=state.passes.find(x=>x.id===pass),s=state.slots.find(x=>x.id===slot);
@@ -49,8 +64,10 @@ export async function approve(op,detail=''){
     '<p>Destination · OneSeat event desk<br>Review '+short(op.id)+' · valid for 60 seconds</p>'+detail,
     releasing?'Release slot':'Hold slot','Go back');
 }
-export const pending=()=>{try{return sessionStorage.getItem(pendingKey)}catch{return null}};
+let inMemory=null;
+export const pending=()=>{try{return sessionStorage.getItem(pendingKey)||inMemory}catch{return inMemory}};
 export function remember(id){
+ inMemory=id;
  try{if(id)sessionStorage.setItem(pendingKey,id);else sessionStorage.removeItem(pendingKey)}catch{}
 }
 export async function commit(op,drop=false){

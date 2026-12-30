@@ -29,12 +29,15 @@ const stats=[];
 const shares=[0,1,5,10,25,50,100];
 const draws=20;
 const series=()=>Array(orders.length*draws).fill(0);
-const trials=shares.map(percent=>({percent,added:series(),moves:series()}));
-let seed=573;
+const windows=[];
+let seed;
 function sample(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
-let change;
+
 
 for(let h=0;h<11;h++){
+ // Reuse the willingness draws for the same person in every alternative window.
+ seed=573;
+ const trials=shares.map(percent=>({percent,added:series(),moves:series()}));
  let exact=0,eligible=0;
  const fc=orders.map(()=>0),fewest=orders.map(()=>0);
  for(const rows of groups){
@@ -47,11 +50,11 @@ for(let h=0;h<11;h++){
    for(const day of [0,1,2,3,4])assert(result.best.filter(d=>d===day).length<=capacities[day]);
    eligible+=ranks.filter(row=>row.some(Boolean)).length;
    exact+=n;
-   const samples=h===6?Array.from({length:draws},()=>passes.map(()=>100*sample())):[];
+   const samples=Array.from({length:draws},()=>passes.map(()=>100*sample()));
    orders.forEach((order,k)=>{
      const first=greedy(ranks,order);
      fc[k]+=count(first);fewest[k]+=count(greedy(sorted,order));
-     if(h!==6||count(first)===n)return; // 2–3 pm. All acceptable days tie.
+     if(count(first)===n)return; // All acceptable days tie.
      samples.forEach((willingness,d)=>{
        const index=k*draws+d;
        let last=count(first);
@@ -73,12 +76,12 @@ for(let h=0;h<11;h++){
    });
  }
  assert(Math.max(...fc,...fewest)<=exact);
- if(h===6)change={window:h+1,draws,initialMean:mean(fc),rows:trials.map(t=>({
-   willingnessThresholdPct:t.percent,extraMean:mean(t.added),extraMin:Math.min(...t.added),extraMax:Math.max(...t.added),
+ windows.push({window:h+1,draws,initialMean:mean(fc),rows:trials.map(t=>({
+   willingnessThresholdPct:t.percent,extraMean:mean(t.added),unchanged:t.added.filter(x=>x===0).length,extraMin:Math.min(...t.added),extraMax:Math.max(...t.added),
    matchMean:mean(t.added.map((v,i)=>v+fc[Math.floor(i/draws)])),moveMean:mean(t.moves)
- }))};
+ }))});
  stats.push({window:h+1,eligible,firstMean:mean(fc),firstMin:Math.min(...fc),firstMax:Math.max(...fc),fewestMean:mean(fewest),fewestMax:Math.max(...fewest),exact});
 }
-console.table(stats);console.table(change.rows);
-const report={completed:data.length,groups:groups.map(a=>a.length),seatsPerDay:20,dayOrders:orders.length,stats,change};
+console.table(stats);console.table(windows.map(w=>w.rows[3]));
+const report={completed:data.length,groups:groups.map(a=>a.length),seatsPerDay:20,dayOrders:orders.length,stats,windows};
 await writeFile('evidence/workshop-simulation.json',JSON.stringify(report,null,2)+'\n');

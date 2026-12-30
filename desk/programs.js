@@ -102,23 +102,42 @@ export function resourceCards({view,who,hold,verified,busy,edit,review}){
 
 export function opportunity(view,pass,onMove,choose,busy){
  const m=view.moves.find(m=>m.pass===pass);
- const latest=view.events.find(e=>e.reason==='switched'&&e.pass===pass);
+ const latest=view.events.find(e=>e.reason==='switched'&&view.holds.some(h=>h.id===e.operation));
  const slot=latest&&view.events.find(e=>e.operation===latest.operation&&e.reason==='freed_by_switch')?.slot;
- const waiting=slot&&Object.keys(view.plan.best).find(p=>view.plan.best[p]===slot&&!view.holds.some(h=>h.pass===p));
+ const recipient=slot&&Object.keys(view.plan.best).find(p=>view.plan.best[p]===slot&&p!==latest.pass);
  const el=$('opportunity');
  el.innerHTML='';
+ if(!m&&!recipient)return;
+ const effect=m?m.plan:view.plan.best;
+ const rows=view.passes.map(({id},i)=>{
+   const name=person(id);
+   const held=view.holds.find(h=>h.pass===id);
+   const previous=view.plan.best[id],next=effect[id];
+   const changed=m&&previous!==next;
+   const cause=changed?(previous?shop(previous):'Waiting'):held?'Held':next?'Available':'Waiting';
+   return `<div class="impactRow" style="--step:${i}">
+     <span class="avatar ${id}">${name[0]}</span><b>${name}</b>
+     <span class="impactFrom">${cause}</span>${changed?icon('right',16):'<span></span>'}
+     <strong class="${changed||held?'moved':''}">${next?shop(next):'No match'}</strong>
+   </div>`;
+ }).join('');
+ const map=`<div class="impactMap"><div class="eyebrow">${m?'Proposed changes':'Current plan'}</div>${rows}</div>`;
  if(m){
    const names=m.gained.map(person).join(' and ');
    const unit=view.slots.find(s=>s.id===m.to).terms;
    const term=printing?when(unit.ready+unit.delay):detail(unit);
    el.innerHTML=`<section class="opportunity"><div><div class="eyebrow">Voluntary switch · ${m.before} → ${m.after} people can fit</div>
-    <h2>Make room for ${names}</h2><p>Moving from ${shop(m.from)} to ${shop(m.to)} (${term}) still meets your requirements. ${names} can then review a separate hold. Your timer stays the same.</p></div>
-    <button class="primary" id="moveHold" ${busy?'disabled':''}>Review switch ${icon('right',17)}</button></section>`;
+    <h2>Make room for ${names}</h2><p>${shop(m.to)} (${term}) still meets your requirements. Moving there frees ${shop(m.from)} for ${names}. Your timer stays the same.</p>
+    <button class="primary" id="moveHold" ${busy?'disabled':''}>Review switch ${icon('right',17)}</button></div>${map}</section>`;
    $('moveHold').onclick=call(()=>onMove(m));
- }else if(waiting&&view.holds.some(h=>h.id===latest.operation)){
-   el.innerHTML=`<section class="opportunity"><div><div class="eyebrow">Switch confirmed · ${short(latest.operation)}</div><h2>${shop(slot)} is free</h2>
-    <p>No one else has been booked. Switch to ${person(waiting)}’s sample pass to review the opening.</p></div>
-    <button id="takeTurn" class="primary" ${busy?'disabled':''}>View as ${person(waiting)} ${icon('right',17)}</button></section>`;
-   $('takeTurn').onclick=()=>choose(waiting);
+ }else{
+   const taken=view.holds.some(h=>h.pass===recipient);
+   const count=view.holds.length;
+   const title=taken?person(recipient)+' now holds '+shop(slot):shop(slot)+' is free';
+   const detailText=taken?person(recipient)+' took the opening after '+person(latest.pass)+' moved. '+count+' of '+view.passes.length+' people have active holds.':
+    'The switch kept '+person(latest.pass)+'’s original timer. '+person(recipient)+' can now review the opening separately.';
+   el.innerHTML=`<section class="opportunity"><div><div class="eyebrow">Switch confirmed · ${short(latest.operation)}</div><h2>${title}</h2>
+    <p>${detailText}</p>${!taken&&pass!==recipient?`<button id="takeTurn" class="primary" ${busy?'disabled':''}>View as ${person(recipient)} ${icon('right',17)}</button>`:''}</div>${map}</section>`;
+   if($('takeTurn'))$('takeTurn').onclick=()=>choose(recipient);
  }
 }

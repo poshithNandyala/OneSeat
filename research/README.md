@@ -28,13 +28,35 @@ Reproduce from the project root with `python research/survey.py` and Node 24. Py
 
 ## After people have chosen
 
-Once people have taken places, changing the queue order is too late. In the 2–3 pm workshop simulation, we started with each first-come result and asked what could still change if some holders were willing to move. Try the [interactive results](https://oneseat-poshith.vercel.app/#overview/evidence).
+Once people have taken places, changing the queue order is too late. In each of 11 workshop simulations, we started with each first-come result and asked what could still change if some holders were willing to move. Try the [interactive results](https://oneseat-poshith.vercel.app/#overview/evidence).
 
 ![Voluntary switch simulation](../evidence/evidence.png)
 
-For each of the 120 weekday orders, we tested 20 repeatable draws of which original holders could move. Every holder gets a pseudorandom value between 0 and 100. A value below the chosen threshold means the holder can switch to any acceptable day. Everyone else keeps the original day. We reused the same draws across settings and weekday orders. Each setting therefore has 2,400 combinations of order and draw, all based on the same 702 responses. This is a sensitivity analysis. The survey did not ask people to volunteer.
+For each of the 120 weekday orders, we tested 20 repeatable draws of which original holders could move. Every holder gets a pseudorandom value between 0 and 100. A value below the chosen threshold means the holder can switch to any acceptable day. Everyone else keeps the original day. We reused the same draws across settings, windows and weekday orders. Each setting therefore has 2,400 combinations of order and draw, all based on the same 702 responses. This is a sensitivity analysis. The survey did not ask people to volunteer.
 
 We call [findOpening](../sdk/event.js) until it cannot find another match. Existing participants retain a place. An opening can involve one switch or several. Each step in the chain requires consent in practice. The fixed set covers the original nonvolunteers. Newly placed passes have no prior commitment and can change in the draft.
+
+### All hours at a 10% chance of volunteering
+
+Each row is a separate possible event using the same participants. An extra placement is one additional person with a feasible assignment. The final column counts runs that gained no placements. Do not add the rows together.
+
+| Window | Mean extra placements | No gain out of 2,400 |
+| --- | ---: | ---: |
+| Before 9 am | 0 | 2,400 |
+| 9–10 am | 0.56 | 1,326 |
+| 10–11 am | 2.32 | 254 |
+| 11 am–noon | 3.72 | 90 |
+| Noon–1 pm | 2.73 | 566 |
+| 1–2 pm | 3.66 | 566 |
+| 2–3 pm | 5.52 | 96 |
+| 3–4 pm | 4.24 | 94 |
+| 4–5 pm | 1.41 | 656 |
+| 5–6 pm | 0.39 | 1,464 |
+| After 6 pm | 0 | 2,400 |
+
+### The busiest window, 2–3 pm
+
+We chose this window for the initial view because it had the most eligible respondents and the largest mean shortfall. Select another hour in the chart to see how the conclusion changes.
 
 | Assumed chance of volunteering | Mean placements | Mean extra placements | Range of extra placements |
 | ---: | ---: | ---: | ---: |
@@ -46,7 +68,7 @@ We call [findOpening](../sdk/event.js) until it cannot find another match. Exist
 | 50% | 669.00 | 5.80 | 0–20 |
 | 100% | 669.00 | 5.80 | 0–20 |
 
-Each row uses the same inventory and the same eligible group of 669. The 2–3 pm case is an illustration of a busy window. When first come already fit everyone, there was nothing to recover. Different schedules, tie orders or willingness can produce different outcomes. The displayed 95% at the 10% setting means 5.52 of the average 5.8 missing placements in this example. It is not a claim of 95% more attendance. See the [simulation script](simulate.mjs) and [aggregate results](../evidence/workshop-simulation.json).
+Each row uses the same inventory and the same eligible group of 669. The 2–3 pm case is an illustration of a busy window. When first come already fit everyone, there was nothing to recover. Different schedules, tie orders or willingness can produce different outcomes. At the 10% setting the mean rose from 663.2 to 668.72 out of 669 eligible participants. See the [simulation script](simulate.mjs) and [aggregate results](../evidence/workshop-simulation.json).
 
 ## What we learned from existing projects
 

@@ -13,9 +13,9 @@ When agents compete for scarce resources across websites, each one can choose we
 
 ## See the difference
 
-In [the interactive example](https://oneseat-poshith.vercel.app/#overview/play), Asha can use any repair appointment. Noor needs the earliest time and Ravi can only use the middle one. Try each rule. Letting Asha’s agents claim everything leaves two people waiting. Limiting everyone to one hold helps, but first come can still leave Noor out. Giving Asha the later time works for all three.
+On the home page select a resource illustration and choose **Play the example**. Each stage shows how the same three units can serve a different number of people. In [the interactive example](https://oneseat-poshith.vercel.app/#overview/play), Asha can use any repair appointment. Noor needs the earliest time and Ravi can only use the middle one. Try each rule. Letting Asha’s agents claim everything leaves two people waiting. Limiting everyone to one hold helps, but first come can still leave Noor out. Giving Asha the later time works for all three.
 
-Choose **Change availability** and remove Asha’s last option. Now no plan can serve all three. Switch to equipment or workshops to try different constraints. These examples run the [batch planner](sdk/event.js) in your browser with a simulated baseline. They never reserve anything.
+Choose **Change availability** and remove Asha’s last option. Now no plan can serve all three. Switch to equipment, workshops or printing to try different constraints. These examples run the [batch planner](sdk/event.js) in your browser with a simulated baseline. They never reserve anything.
 
 ![Three people served by the proposed group plan](evidence/coordination.png)
 
@@ -63,7 +63,7 @@ Start from your existing assignments or first come and try **Preview these chang
 
 We expand capacity into individual seat columns. A rectangular Hungarian assignment maximizes attendance before minimizing total rank. Waiting costs more than the sum of all available ranks. For shortages, an alternating search from waiting passes finds a set of people who collectively have too few reachable seats. Adding one of those seats is a reproducible experiment. Review the proposed assignments before making any commitments. The browser never transmits the list during import, planning or export. No seat is reserved by this private planning tool.
 
-Our [evaluation](research/README.md) covers all 512 three-by-three eligibility patterns, 600 ranked groups, a 200-pass case and a hypothetical workshop using 702 completed survey responses. In the workshop simulation, serving the fewest-options group first reached the same attendance as the exact solver. Our [voluntary switch simulation](https://oneseat-poshith.vercel.app/#overview/evidence) asks what could still improve once first-come choices have already been made. See the [per-window results](evidence/workshop-simulation.json) and limitations.
+Our [evaluation](research/README.md) covers all 512 three-by-three eligibility patterns, 600 ranked groups, a 200-pass case and a hypothetical workshop using 702 completed survey responses. In the workshop simulation, serving the fewest-options group first reached the same attendance as the exact solver. Choose any of 11 hours, including two windows with no gain at all. Our [voluntary switch simulation](https://oneseat-poshith.vercel.app/#overview/evidence) asks what could still improve once first-come choices have already been made. See the [per-window results](evidence/workshop-simulation.json) and limitations.
 
 ## Run the demo
 
@@ -78,7 +78,7 @@ On PowerShell with a restricted script policy, use npm.cmd. The launcher prints 
 
 | Site | What to try |
 | --- | --- |
-| [Overview](http://127.0.0.1:4360/) | Change availabilities in three scenarios and compare who gets a spot. |
+| [Overview](http://127.0.0.1:4360/) | Change availability in four scenarios and compare who gets a spot. |
 | [Agent demo](http://127.0.0.1:4360/#desk) | Choose **Check sites**. Allow each read. Examine the real tool receipts in **Agent log**. |
 | [Printing lab](http://127.0.0.1:4360/?program=poster#lab) | Expand the explanation. Delay South by 11 minutes. Restore South, then try the lost reply test on a fresh room. |
 | [Developer kit](http://127.0.0.1:4360/#kit) | Change lab availability. Run the 512-pattern comparison. Download code, matching data and the interface guide. |
@@ -104,7 +104,7 @@ Try “My session starts at 4:45 pm and my budget is 450 rupees”. Review the p
 
 ### Lost reply exercise
 
-Use a fresh room. In the lab prepare requests A and B for Asha. Approve South. The service saves the hold and deliberately drops the HTTP response, including transparent retries. Approve the already-prepared North request within 60 seconds. It should be refused. Read A’s receipt. You should see one active hold, with North still free. A tab reload also offers a **Check status** path. A real network outage can leave an operation pending, so wait for a decision or review expiry.
+Use a fresh room. In the lab prepare requests A and B for Asha. Approve South. The service saves the hold and deliberately drops the HTTP response, including transparent retries. Approve the already-prepared North request within 60 seconds. It should be refused. Read A’s receipt. You should see one active hold, with North still free. A tab reload also offers a **Check status** path. A real network outage can leave an operation pending. When inventory becomes unavailable, the page pauses changes and offers a refresh. A temporary read failure can trigger one retry. The client never automatically retries a hold, switch or release. Check the original receipt before doing anything else.
 
 ![Recovered receipt](evidence/recovery.png)
 
@@ -119,7 +119,7 @@ npm run test:conformance
 ```
 
 - Unit and integration tests use a separate PostgreSQL instance. They include 100 two-request races for the same pass, 100 two-request races for the same unit, expiration, replay, stale versions, room separation, consented switches, expiry preservation and stale switch targets across all four programs.
-- Browser tests use Chrome or Chromium. Set CHROME to its executable path if necessary. They block external calls, check the origins visited before permission, simulate a provider, trigger the actual dropped HTTP reply, test a refresh mid-recovery and check all four working programs, the three interactive comparisons, reduced motion, custom availability and viewport widths from 320 to 1360 pixels. To regenerate screenshots and the downloadable data, use `npm run test:browser -- --evidence`.
+- Browser tests use Chrome or Chromium. Set CHROME to its executable path if necessary. They block external calls, check the origins visited before permission, simulate a provider, trigger the actual dropped HTTP reply, test a refresh mid-recovery and check all four working programs, all four interactive comparisons, reduced motion, custom availability and viewport widths from 320 to 1360 pixels. To regenerate screenshots and the downloadable data, use `npm run test:browser -- --evidence`.
 - For conformance, point AGENTIC_WEB_DIR at a checkout of [Cognizant’s repository](https://github.com/cognizant-ai-labs/agentic-web) containing conformance/check_site.mjs. The script runs the official scripted browser checker and partner checks. It writes local reports under test-output. Local HTTP and the loopback demo router produce warnings. A public HTTPS check with real inference remains necessary before submission.
 - [Synthetic benchmark](sdk/benchmark.js) enumerates nine independent yes/no decisions for a three-by-three matrix. Bit 3p+s permits presenter p to use shop s in the listed order. Walking and pickup preferences stay fixed. A separate assignment enumeration computes maximum attendance. Of 512 patterns, first come reaches it in 417, fewest-options-first in 497, and the exact solver in 512. These counts have no assumed real-world frequency. [Download the rows](evidence/oneseat-patterns.csv).
 
