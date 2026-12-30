@@ -1,0 +1,73 @@
+# OneSeat
+
+**An agent can compare three offers. Should it be able to block three people’s places?**
+
+OneSeat coordinates limited capacity inside a participating program. It helps people compare offers, suggests who could use each slot and enforces one active hold per issued pass. Each slot can belong to only one pass at a time. The first experience is a campus print desk called LastPrint. The developer kit applies the same planner to workshop seats.
+
+![OneSeat print desk](evidence/desk.png)
+
+## Run the demo
+
+Use Node.js 24 or newer with npm. A local run needs no account, model key or separate database installation on supported platforms. On Windows you can run **Start OneSeat.cmd**. To start manually, open a terminal in this folder.
+
+```sh
+npm ci
+npm run dev
+```
+
+On PowerShell with a restricted script policy, use npm.cmd. The launcher prints four local URLs. Leave it running while testing. Use Ctrl+C for a clean shutdown. If the local Postgres executable is unavailable for your platform, provide DATABASE_URL for an empty development database and ONESEAT_TEST_DB for a separate test database. Run the local server as a normal user.
+
+| Site | What to try |
+| --- | --- |
+| [Print desk](http://127.0.0.1:4360/) | Choose **Check shops**. Allow each read. Examine the real tool receipts in **Agent log**. |
+| [Coordination lab](http://127.0.0.1:4360/#lab) | Expand the explanation. Delay South by 11 minutes. Restore South, then try the lost reply test on a fresh room. |
+| [Developer kit](http://127.0.0.1:4360/#kit) | Change lab availability. Run the 512-pattern comparison. Download code, matching data and the interface guide. |
+| [North Press](http://localhost:4361/) · [Central Print](http://[::1]:4362/) · [South Studio](http://localhost:4363/) | Each site publishes its own network and a read-only bridge. Ask a shop for its terms. |
+
+Use the exact desk URL. The ports and hostnames identify four origins, including the IPv6 loopback address. The development database listens on loopback port 55475. Tests use 55476. Generated sites go to dist. Local credentials and database files live under .local and are excluded from Git.
+
+## Reproduce the useful difference
+
+At the 5 pm session, posters must arrive by 4:50 pm for setup. If Asha takes North, Ravi takes Central and Noor is left with South, Noor arrives too late. Asha can instead arrive at 4:40 pm via South, five minutes later than her fastest option. Ravi keeps Central and Noor gets North. All three now have a viable plan. They still choose whether to approve their own holds.
+
+Try “My session starts at 4:45 pm and my budget is 450 rupees”. Review the proposed constraints before the agent calls any shop. You can also edit the form directly, choose a different presenter, decline a site or change a pickup time. Sample offers remain visible as previews. The agent comparison uses only the offers verified in that turn.
+
+![OneSeat group comparison](evidence/lab.png)
+
+## What actually runs
+
+1. **Four websites.** The build generates a manifest, network JSON, discovery files, action bridge and browser runtime at each origin. See [desk manifest](http://127.0.0.1:4360/agent-manifest.json), [agent graph](http://127.0.0.1:4360/one_seat.network.json) and [browser runtime](http://127.0.0.1:4360/runtime/index.js). Cognizant’s build script validates every generated network. [Upstream revision and license](kit/UPSTREAM.md).
+2. **Browser agents.** The desk agent reads the pass, requests explicit permission for each approved publisher and loads its network in the browser. Only a fixed catalog question is accepted for partner calls. A partner read returns its published offer. The desk checks the fields against the event catalog before giving the feasibility agent any credit for that offer. Every agent action is read-only. The browser can explain, compare or check a receipt. Only the reviewed application controls initiate holds or releases.
+3. **Inference.** Guided demo uses a small, scripted model endpoint for reproducibility. Real network loading, tool execution, permission prompts, planner and database operations still run. Model settings support a visitor-supplied key for Otari, OpenAI or OpenRouter. A live provider may bill you and will receive your question and relevant tool results. The key stays in page memory until you reload or switch to guided mode. The tests intercept requests locally. Live provider acceptance and model quality are unverified.
+4. **Planner.** The [ES module](sdk/index.js) accepts domain adapters. It keeps active holds fixed, maximizes the number of feasible assignments, then minimizes total cost. Arrival time is the print cost. A preference ranking is the workshop cost. Search is exhaustive and intentionally capped at six passes and six units. [Adapter and HTTP guide](sdk/README.md).
+5. **Commitment.** A PostgreSQL transaction locks one room, handles expiry by database time and checks the offer and pass versions. Two partial unique indexes independently limit active holds. A review ID lasts 60 seconds and binds the exact request. Approval stores the outcome with the hold. A repeated request sees its original decision. A new request still faces the capacity rules. A hold lasts 120 seconds. Expiry is enforced on the next operation, including inventory reads. Rooms expire after 24 hours.
+
+### Lost reply exercise
+
+Use a fresh room. In the lab prepare requests A and B for Asha. Approve South. The service saves the hold and deliberately drops the HTTP response, including transparent retries. Approve the already-prepared North request within 60 seconds. It should be refused. Read A’s receipt. You should see one active hold, with North still free. A tab reload also offers a **Check status** path. A real network outage can leave an operation pending, so wait for a decision or review expiry.
+
+![Recovered receipt](evidence/recovery.png)
+
+## Verification
+
+With the local server running, use another terminal.
+
+```sh
+npm test
+npm run test:browser
+npm run test:conformance
+```
+
+- Unit and integration tests use a separate PostgreSQL instance. They include 100 two-request races for the same pass, 100 two-request races for the same unit, expiration, replay, stale versions, room separation and a second resource type.
+- Browser tests use Chrome or Chromium. Set CHROME to its executable path if necessary. They block external calls, check the origins visited before permission, simulate a provider, trigger the actual dropped HTTP reply, test a refresh mid-recovery and cover widths from 320 to 1280 pixels. To regenerate screenshots and the downloadable data, use `npm run test:browser -- --evidence`.
+- For conformance, point AGENTIC_WEB_DIR at a checkout of [Cognizant’s repository](https://github.com/cognizant-ai-labs/agentic-web) containing conformance/check_site.mjs. The script runs the official scripted browser checker and partner checks. It writes local reports under test-output. Local HTTP and the loopback demo router produce warnings. A public HTTPS check with real inference remains necessary before submission.
+- [Synthetic benchmark](sdk/benchmark.js) enumerates nine independent yes/no decisions for a three-by-three matrix. Bit 3p+s permits presenter p to use shop s in the listed order. Walking and pickup preferences stay fixed. A separate assignment enumeration computes maximum attendance. Of 512 patterns, first come reaches it in 417, fewest-options-first in 497, and the exact solver in 512. These counts have no assumed real-world frequency. [Download the rows](evidence/oneseat-patterns.csv).
+
+## Scope and deployment
+
+The people, shops, routes, prices and inventory are examples. One person can play every role within their private sample room. All four sites run from this repository. The event operator controls the participating pool. This demonstration cannot prevent duplicate holds placed outside it or identify a person who obtains multiple passes. It accepts no uploads or payments and sends no orders. Real use would require authenticated pass issuance, separate provider permissions, inventory reconciliation, capacity protection and a reviewed data-retention policy.
+
+For a hosted demo, choose four distinct HTTPS origins. Set ONESEAT_DESK, ONESEAT_NORTH, ONESEAT_CENTRAL and ONESEAT_SOUTH to the same four exact origins on every service, without trailing slashes. Set SITE to desk, north, central or south for each respective process. The platform provides PORT. Set NODE_ENV to production and provision a dedicated DATABASE_URL for the desk. Install dependencies, run `npm run build` with those origins and serve with `npm start`. Each origin needs the guided model endpoint. The desk also needs its database API. Verify /health on each, then rerun the official checks on the public sites and confirm how the production proxy handles dropped connections.
+
+[Submission draft and recording outline](SUBMISSION.md) · [Apache-2.0 license](LICENSE) · [Cognizant components](kit/UPSTREAM.md). The local DM Sans font is provided via Fontsource with its font license copied into each generated site.
+

@@ -1,0 +1,140 @@
+import {chromium} from 'playwright-core';
+import assert from 'node:assert/strict';
+import {mkdir} from 'node:fs/promises';
+import {existsSync} from 'node:fs';
+import {sites} from '../config.mjs';
+
+const origins=Object.values(sites).map(s=>s.origin);
+if(origins.some(o=>!['127.0.0.1','localhost','[::1]'].includes(new URL(o).hostname)))throw Error('Use local demo origins for these tests.');
+const chrome=process.env.CHROME||['C:/Program Files/Google/Chrome/Application/chrome.exe','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','/usr/bin/google-chrome','/usr/bin/chromium'].find(p=>existsSync(p));
+const b=await chromium.launch({executablePath:chrome,headless:true,args:['--disable-background-networking']});
+const out=process.argv.includes('--evidence')?'evidence':'test-output';
+await mkdir(out,{recursive:true});
+try{
+  const p=await b.newPage({viewport:{width:1360,height:950},serviceWorkers:'block'});
+  p.setDefaultTimeout(8000);
+  const errors=[],reads=[],deniedBefore=[],permitted=new Set();
+  const key='LOCAL_FAKE_VALUE_FOR_TESTS';
+  let external=0,live=false;
+  p.on('pageerror',e=>errors.push(e.message));
+  // Deny off-machine traffic. For the key-routing test, stand in for the provider inside Playwright.
+  await p.route('**/*',async route=>{
+    const req=route.request(),u=new URL(req.url());
+    if(origins.includes(u.origin)){
+      if(JSON.stringify(req.headers()).includes(key)||(req.postData()||'').includes(key))errors.push('Key disclosed locally');
+      if(u.origin!==sites.desk.origin&&p.url().startsWith(sites.desk.origin)&&!permitted.has(u.origin))deniedBefore.push(u.origin);
+      if(u.pathname.endsWith('/chat/completions'))reads.push(req.postDataJSON().messages.at(-1)?.name);
+      return route.continue();
+    }
+    if(live&&u.href==='https://api.otari.ai/api/v1/chat/completions'){
+      external++;
+      if(req.headers().authorization!=='Bearer '+key)errors.push('Incorrect provider header');
+      return route.fulfill({headers:{'access-control-allow-origin':'*','content-type':'text/event-stream'},
+        body:'data: '+JSON.stringify({model:req.postDataJSON().model,choices:[{index:0,delta:{role:'assistant',content:'Local provider stand-in'},finish_reason:'stop'}]})+'\n\ndata: [DONE]\n\n'});
+    }
+    errors.push('Unexpected external request '+u.origin);return route.abort();
+  });
+  const shot=async name=>{
+    await p.evaluate(async()=>await document.fonts.ready);
+    await p.screenshot({path:out+'/'+name+'.png',fullPage:true,animations:'disabled'});
+  };
+  const text=sel=>p.locator(sel).innerText();
+  const wait=(sel,part)=>p.locator(sel).filter({hasText:part}).first().waitFor({state:'visible'});
+  const goto=async route=>{await p.click('nav a[href="#'+route+'"]');await p.waitForSelector('#'+route)};
+  const yes=()=>p.click('dialog[open] #accept');
+  const no=()=>p.click('dialog[open] .buttons .neutral');
+  const consent=async(id,ok=true)=>{
+    const s=sites[id];
+    await wait('dialog[open] h2','Ask '+s.brand);
+    if(ok){permitted.add(s.origin);await yes()}else await no();
+  };
+  const done=()=>p.waitForSelector('#agentForm:not([aria-busy])');
+  const sample=async()=>{await p.goto(sites.desk.origin+'/');await p.waitForSelector('[data-id=south]')};
+  await sample();await shot('desk');
+  await goto('lab');await shot('lab');
+  assert.deepEqual(await p.locator('.count').allTextContents(),['2 / 3','3 / 3']);
+  await p.click('.explain summary');assert.equal(await p.locator('.explain td.chosen').count(),3);
+  await p.click('#delay');await yes();await wait('#delay','Restore South');
+  assert.deepEqual(await p.locator('.count').allTextContents(),['2 / 3','2 / 3']);
+  await p.click('#delay');await yes();await wait('#delay','Delay South');
+  await goto('desk');await p.click('#send');
+  await consent('north');await consent('central');await consent('south',false);await done();
+  assert.match(await text('#answer'),/Partial check.+2 of 3/);
+  assert(!permitted.has(sites.south.origin));
+  await p.click('#send');for(const id of ['north','central','south'])await consent(id);
+  await done();
+  assert.match(await text('#answer'),/5 minutes later.+Noor.+3 of 3/);
+  assert.deepEqual(deniedBefore,[]);
+  assert.equal(reads.filter(n=>n==='website_read_offer').length,5);
+  assert(reads.includes('website_evaluate_options'));
+  await p.click('#logBtn');await wait('.log','South Studio · verified catalog');await p.keyboard.press('Escape');
+  console.log('PASS Cross-origin consent, denial, browser agent tools, cutoff and group comparison');
+  await p.click('[data-id=south]');await wait('dialog[open] h2','Review your hold');await no();
+  await p.waitForFunction(()=>document.querySelectorAll('dialog').length===0);
+  assert.equal(await text('#activeHold'),'');
+  await p.click('[data-id=south]');await yes();await wait('#activeHold','South Studio held');
+  await p.reload();await p.waitForSelector('#release');
+  await p.fill('#query','Check my hold status.');await p.click('#send');await done();
+  assert.match(await text('#answer'),/temporary hold at South Studio/);
+  await p.click('#profile');await p.click('[data-person=noor]');await wait('#profile','Noor');
+  await p.click('#edit');await p.fill('#budget','400');await p.click('#preferences button.primary');await wait('#settingsRow','400 budget');
+  await p.click('#profile');await p.click('[data-person=asha]');
+  await p.click('#release');await yes();await p.waitForSelector('#release',{state:'detached'});
+  console.log('PASS Cancel, approve, reload, query status, edit another pass and release');
+  await p.click('#reset');await yes();await wait('#toast','Fresh sample');await goto('lab');
+  const trigger=async()=>{await p.click('#testStep');await yes();await wait('#proof','response lost')};
+  await trigger();await p.click('#testStep');await yes();await wait('#proof','North refused');
+  await p.click('#testStep');await wait('#proof','active at South. North is free.');
+  assert.match(await text('#proof'),/Active holds on this pass · 1/);
+  await p.mouse.move(0,0);await p.waitForSelector('#toast',{state:'hidden'});await p.locator('.fault').screenshot({path:out+'/recovery.png'});
+  await p.click('#testStep');await p.click('#release');await yes();await p.waitForSelector('#release',{state:'detached'});
+  await goto('lab');await trigger();
+  await p.reload();await goto('desk');await p.click('#recover');await wait('dialog[open]','Receipt found');await p.keyboard.press('Escape');
+  await p.click('#release');await yes();await p.waitForSelector('#release',{state:'detached'});
+  console.log('PASS Dropped HTTP response, separate conflict, receipt recovery and reload during uncertainty');
+  await p.fill('#query','My session starts at 4:45 pm and my budget is 450 rupees');
+  await p.click('#send');await wait('dialog[open]','4:35 pm');await no();await wait('#answer','kept the original');
+  await p.click('#send');await yes();for(const id of ['north','central','south'])await consent(id);
+  await done();await wait('#answer','above the budget');await wait('#settingsRow','450 budget');
+  await p.click('#reset');await yes();await wait('#settingsRow','500 budget');
+  console.log('PASS Approve or cancel time and budget edits parsed from a question');
+  await goto('kit');await p.selectOption('#labAvailability','labA');await wait('#labResult','Morning · Lab B');
+  await p.selectOption('#labAvailability','all');await wait('#labResult','No eligible seat');
+  assert.match(await text('#labResult'),/Afternoon · Lab C/);
+  for(const href of await p.locator('#kit a[href]:not([href^="#"])').evaluateAll(els=>els.map(e=>e.href))){
+    assert(origins.includes(new URL(href).origin));
+    const res=await p.request.get(href);assert.equal(res.status(),200,href);
+  }
+  await p.click('#benchRun');await wait('#benchScores','512 / 512');
+  const csv=decodeURIComponent((await p.locator('#saveResults').getAttribute('href')).split(',')[1]);
+  assert.equal(csv.split('\n').length,513);
+  const [download]=await Promise.all([p.waitForEvent('download'),p.click('#saveResults')]);
+  await download.saveAs(out+'/oneseat-patterns.csv');
+  await p.locator('#saveResults').evaluate(e=>e.blur());await p.locator('#benchRun').evaluate(e=>e.parentElement.parentElement.scrollIntoView({block:'center'}));
+  await p.waitForSelector('#toast',{state:'hidden'});await p.locator('#kit section.block').last().screenshot({path:out+'/benchmark.png'});
+  await goto('desk');await p.click('#settingsBtn');
+  await p.fill('#key',key);await p.selectOption('#provider','otari');
+  assert.equal(await p.inputValue('#key'),key);
+  await p.click('[data-agent-check=key-save]');await wait('#mode','Live model');
+  live=true;await p.click('#send');await done();await wait('#answer','Local provider stand-in');live=false;
+  assert.equal(external,1);
+  assert(!await p.evaluate(k=>JSON.stringify([localStorage,sessionStorage]).includes(k),key));
+  await p.reload();await wait('#mode','Guided demo');await p.waitForSelector('#edit');
+  console.log('PASS Workshop, developer downloads, 512-case CSV and intercepted BYOK request');
+  for(const width of [320,390,768,1024,1280]){
+    await p.setViewportSize({width,height:830});
+    for(const route of ['desk','lab','kit']){
+      await goto(route);
+      assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),route+' overflow at '+width);
+      if(route==='desk'&&width===390)await shot('phone');
+    }
+  }
+  for(const s of Object.values(sites).slice(1)){
+    await p.goto(s.origin+'/');await p.click('#agentForm button');await done();
+    await wait('#answer',s.brand+' offers A0');
+    if(s.id==='north')await shot('shop');
+  }
+  assert.deepEqual(errors,[]);
+  console.log('PASS Phone, tablet and desktop layouts and three standalone partner agents');
+}finally{await b.close()}
+

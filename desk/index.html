@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#fcfcf9">
+<title>OneSeat · Poster print desk</title>
+<link rel="icon" href="./mark.svg"><link rel="stylesheet" href="./base.css"><link rel="stylesheet" href="./desk.css">
+</head>
+<body>
+<header><div class="shell bar">
+ <a class="logo" href="#desk"><img src="./mark.svg" width="36" height="36" alt="">OneSeat</a>
+ <nav aria-label="Main"><a href="#desk" aria-current="page">Print desk</a><a href="#lab">Coordination lab</a><a href="#kit">Developer kit</a></nav>
+ <div class="tools"><button id="logBtn" title="Agent log" aria-label="Agent log"></button><button id="settingsBtn" title="Model settings" aria-label="Model settings" aria-expanded="false"></button><button title="Change presenter" id="profile" aria-label="Change presenter"></button></div>
+</div></header>
+<main class="shell">
+ <section id="desk">
+  <div class="hero">
+   <img src="./print.svg" alt="" class="machine">
+   <div class="hero-copy">
+   <div class="kicker"><i></i>LastPrint <span> / </span> Campus symposium</div>
+   <h1>Poster print desk</h1>
+   <p id="intro">Compare three shops. Hold one slot. Make your session.</p>
+   <form id="agentForm" autocomplete="off">
+    <span id="spark"></span>
+    <input type="text" data-agent-check="input" id="query" aria-label="Ask OneSeat" maxlength="500" placeholder="Can I make my 5 pm session?">
+    <button id="send" aria-label="Check shops" class="primary" data-agent-check="send" type="submit">Check shops</button>
+   </form>
+   <div id="settingsRow"></div>
+   </div>
+  </div>
+  <div id="agentReply" aria-live="polite"><p id="answer" hidden></p></div>
+  <div id="notice" aria-live="polite"></div>
+  <div id="activeHold"></div>
+  <div class="shophead spread"><div class="sectionTitle"><h2>Print shops</h2><b>3</b></div><div id="status"></div></div>
+  <div id="cards" class="cards"></div>
+  <div id="labTeaser"></div>
+ </section>
+ <section id="lab" hidden></section>
+ <section id="kit" hidden></section>
+ <div id="loading" role="status">Opening a private sample room…</div>
+</main>
+<footer class="shell spread"><span>OneSeat &nbsp; / &nbsp; Sample event · No payments or print orders</span><div class="flex"><button id="mode">Guided demo</button><button id="reset">Reset room</button></div></footer>
+<div id="toast" hidden role="status"></div>
+<script type="module" src="./app.js"></script>
+</body></html>
