@@ -267,7 +267,7 @@ function showPanel(){
  const panel=document.querySelector(requestedPanel);
  if(!panel)return;
  requestedPanel=null;
- panel.scrollIntoView({block:panel.id==='playground'?'start':'center'});
+ panel.scrollIntoView({block:screen==='overview'||panel.offsetHeight>innerHeight?'start':'center'});
 }
 function route(){
  const [target,detail]=location.hash.slice(1).split('/');

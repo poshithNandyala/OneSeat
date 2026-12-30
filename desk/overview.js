@@ -179,25 +179,35 @@ function simulator(){
    const next=$('nextStage');
    next.innerHTML=stage===2?icon('reset',16)+' Compare again':(stage?'Plan for the group':'Limit to one hold')+icon('right',16);
  }
- let playTimer,playing=false;
+ let playTimer,playing=false,paused=false,started,remaining;
  function stop(){
    clearTimeout(playTimer);
-   playing=false;
+   playing=paused=false;
    $('replay').innerHTML=icon('reset',14)+'Replay';
-   $('playground').classList.remove('playing');
+   $('playground').classList.remove('playing','paused');
  }
- function play(){
-   if(playing){stop();return}
-   if(document.body.classList.contains('still')){stage=0;update();return}
-   playing=true;stage=0;update();
-   $('playground').classList.add('playing');
-   $('replay').innerHTML='Ⅱ Pause';
-   function advance(){
+ function schedule(ms){
+   remaining=ms;started=performance.now();
+   playTimer=setTimeout(()=>{
      if(document.hidden||graph.classList.contains('offscreen')||document.body.classList.contains('still')){stop();return}
      stage++;update();
-     if(stage===2)stop();else playTimer=setTimeout(advance,3600);
+     if(stage===2)stop();else schedule(3600);
+   },ms);
+ }
+ function play(){
+   if(document.body.classList.contains('still')){stop();stage=0;update();return}
+   if(!playing){
+     playing=true;stage=0;update();
+     $('playground').classList.add('playing');
+     schedule(3600);
+   }else if(paused){
+     paused=false;schedule(remaining);
+   }else{
+     clearTimeout(playTimer);
+     remaining=Math.max(0,remaining-(performance.now()-started));paused=true;
    }
-   playTimer=setTimeout(advance,3600);
+   $('playground').classList.toggle('paused',paused);
+   $('replay').textContent=paused?'▶ Resume':'Ⅱ Pause';
  }
  $('replay').onclick=play;
  $('availability').onclick=()=>{stop();customize()};
@@ -264,6 +274,8 @@ function evidence(){
     `The gain ranged from ${r.extraMin} to ${r.extraMax} placements. ${number(r.unchanged)} of ${number(runs)} runs gained nothing.`;
    Array.from(chart.children).forEach((b,i)=>{
      b.setAttribute('aria-pressed',selected===i);
+     const value=hours[i]+', '+number(row(i).extraMean)+' extra placements on average out of a gap of '+number(gap(i));
+     b.title=value;b.setAttribute('aria-label',value);
      b.querySelector('i').style.height=fraction(i)+'%';
    });
  }

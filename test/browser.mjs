@@ -59,6 +59,10 @@ try{
   await p.click('#motion');
   assert(await p.locator('body.still').count());
   await p.click('#motion');
+  await p.click('#replay');await p.click('#replay');
+  await wait('#replay','Resume');
+  await p.click('#replay');await wait('#replay','Pause');
+  await p.click('[data-stage="0"]');await wait('#replay','Replay');
   await p.emulateMedia({reducedMotion:'reduce'});
   await p.waitForSelector('#motion',{state:'hidden'});
   assert.equal(await p.locator('.wafer2').evaluate(el=>getComputedStyle(el).animationName),'none');
@@ -84,6 +88,8 @@ try{
   await p.click('#availability');await p.click('#restoreChoices');
   await p.click('#nextStage');assert.equal(await text('#served b'),'2');
   await p.click('#nextStage');assert.equal(await text('#served b'),'3');
+  const legend=await p.locator('.legend span').evaluateAll(items=>items.map(el=>getComputedStyle(el,'::before').background));
+  assert.equal(legend.length,2);assert.notEqual(legend[0],legend[1]);
   await p.locator('#evidence').screenshot({path:out+'/evidence.png',animations:'disabled'});
   await p.locator('#willingness').press('Home');await wait('#recovered','+0.00');
   await p.locator('#willingness').press('End');await wait('#recovered','+5.80');
@@ -302,6 +308,13 @@ try{
       }
     }
   }
+  await p.setViewportSize({width:390,height:844});
+  await p.goto(sites.desk.origin+'/#overview/evidence');
+  await p.waitForSelector('#tryForm #send:enabled');
+  await p.evaluate(()=>document.fonts.ready);
+  const top=await p.locator('#evidenceTitle').evaluate(el=>el.getBoundingClientRect().top);
+  assert(top>=0&&top<250,'Evidence heading is cut off at '+top);
+  await p.setViewportSize({width:1280,height:830});
   for(const s of Object.values(sites).slice(1)){
     await p.goto(s.origin+'/');await p.click('#agentForm button');await done();
     await wait('#answer',s.brand+' offers Brake service');

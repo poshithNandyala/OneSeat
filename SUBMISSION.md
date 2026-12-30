@@ -22,11 +22,17 @@ The [coordination lab](https://oneseat-poshith.vercel.app/#lab/recovery) lets yo
 
 Organizers can use the [capacity planner](https://oneseat-poshith.vercel.app/#plan) with their own anonymous list of up to 200 passes. They can mark current choices and fix assignments for people who cannot move. It identifies which options are oversubscribed, finds chains of voluntary changes, respects protected assignments in the draft and tests where adding one unit could help. Data stays in the tab and the draft creates no bookings. The [developer kit](https://oneseat-poshith.vercel.app/#kit) shares the planners, resource adapters and reproducible tests.
 
+## What we built for the challenge
+
+The [OneSeat desk](desk/), [three hubs](partner/), [agent definitions](build.mjs) and [resource adapters](adapters/) connect four websites. The [matching library](sdk/), [transaction service](service/ledger.mjs) and [browser tests](test/browser.mjs) handle the decisions a model should leave to people and the checks that must still hold when two people act at once. We also built the [workshop experiment](research/README.md) so others can reproduce the results and test different assumptions.
+
+Cognizant supplies the [browser runtime, templates and build tools](kit/UPSTREAM.md). Inspect the deployed [manifest](https://oneseat-poshith.vercel.app/agent-manifest.json), [network](https://oneseat-poshith.vercel.app/one_seat.network.json) and [runtime](https://oneseat-poshith.vercel.app/runtime/index.js). All three hubs are project sites. The shared database assumes participating providers use the same organizer.
+
 ## What we tested
 
 - In all 512 small eligibility patterns, the planner matched the maximum possible attendance. First come did so in 417 patterns and fewest-options-first in 497. The counts describe this experiment only.
 - We simulated workshop matching with 702 completed survey responses. A fewest-options-first baseline tied the exact solver for attendance across every time window. In a [separate simulation](https://oneseat-poshith.vercel.app/#overview/evidence) starting *after* first-come allocation in the 2–3 pm window, assuming a 10% chance that a holder could switch produced 5.52 extra matches on average across 2,400 combinations. 96 of those runs gained zero. Two other time windows gained nothing at any tested willingness level. We have not measured actual willingness or attendance at a live event.
-- Across 200 pairs of competing database requests, exactly one succeeded per pair.
+- Across 200 pairs of competing database requests, exactly one succeeded per pair. In a separate [browser test](test/browser.mjs), the service accepted a hold but the reply was lost. We then interrupted both inventory reads. After reconnecting, the browser recovered the original receipt with just one hold request sent.
 - All four sites are part of this project. Each program uses its own pool of sample inventory. The demonstration assumes a trusted organizer and valid passes. No third-party bookings, payments or external orders take place.
 
 ## Browser recording plan · 110 seconds
@@ -47,7 +53,7 @@ Use a new room with the default settings. Record your own explanation in English
 
 - [ ] Confirm team eligibility and registration. Review the [official rules](https://cognizant-agenticweb.devpost.com/rules) and the [specification](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/worldwide_agentic_web_mvp_spec.md) applicable at the opening of the challenge.
 - [x] Publish the source with licenses and runtime attribution.
-- [ ] Document which components were built during the competition.
+- [x] Document which components were built during the competition and credit the upstream runtime.
 - [x] Deploy the four public origins. Run the official scripted checks, open a fresh browser and recover a lost reply.
 - [ ] Verify real provider acceptance on the hosted page and keep access free through judging.
 - [ ] Collect independent evidence of the problem. Measure whether people would accept voluntary switches, with no personal data in the submission. Do not imply deployment or adoption without evidence.

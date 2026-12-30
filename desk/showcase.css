@@ -30,7 +30,9 @@ main>section{scroll-margin-top:115px}
 #graph .party.waiting:after{width:6px;height:6px;background:#eb9c58;box-shadow:0 0 9px #db803c}
 #playground[data-step="2"] #served b{color:#9af8d6}
 .steps button{position:relative;overflow:hidden}
-.simFooter #replay{min-height:34px}
+.simFooter #replay{min-height:36px;min-width:68px;justify-content:flex-start}
+@media(max-width:490px){.simFooter{flex-direction:column;align-items:flex-start;gap:3px}.simFooter a{display:inline-flex;align-items:center;min-height:36px}}
+.playing.paused .steps button[aria-pressed=true]:after,.playing.paused #graph *{animation-play-state:paused!important}
 .playing .steps button[aria-pressed=true]:after{position:absolute;content:'';inset:auto 0 0;height:2px;background:#9bbdff;transform-origin:left}
 @keyframes mount{from{opacity:0;transform:translateY(-24px) scale(.92)}to{opacity:1;transform:none}}
 @keyframes iris{0%,45%,64%,100%{transform:scale(1)}55%{transform:scale(.42)}}
@@ -94,10 +96,10 @@ main>section{scroll-margin-top:115px}
 .legend,.legend span,.axis{display:flex;align-items:center}
 .legend{gap:21px;font-size:13px;color:#384868;font-weight:550}
 .legend span:before{content:"";background:#2a52f9;width:10px;height:10px;border-radius:3px;margin-right:7px}
-.legend span:last-child:before{background:#bdcffc}
+.legend span:last-of-type:before,#windows button span{background:repeating-linear-gradient(135deg,#d5e2ff 0 3px,#a6bff9 3px 5px)}
 #windows{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));height:156px;margin:23px 0 26px;padding:0;background:repeating-linear-gradient(to top,#b4c8ee65 0 1px,transparent 1px 33.333%)}
 #windows button{position:relative;display:flex;align-items:flex-end;justify-content:center;height:100%;padding:0;border-radius:0;background:none;gap:0;min-width:0;color:#586988}
-#windows button span{position:relative;overflow:hidden;width:70%;background:#bdcffc;border-radius:6px 6px 0 0}
+#windows button span{position:relative;overflow:hidden;width:70%;border-radius:6px 6px 0 0}
 #windows i{display:block;position:absolute;inset:auto 0 0;background:#688bf5;border-radius:5px 5px 0 0}
 #windows b{position:absolute;top:calc(100% + 6px);font-size:13px;letter-spacing:-.02em;font-weight:520}
 #windows button:hover span,#windows button[aria-pressed=true] span{outline:1px solid #284cf5;outline-offset:2px}
