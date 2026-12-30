@@ -3,6 +3,8 @@ import {sites,here} from './config.js';
 import {commands} from './intent.js';
 import {verifyQuote} from './poster.js';
 import {$,audit,auditLog,esc,modal,confirmBox,icon,notify} from './ui.js';
+import {activeProgram,checkedOffer,promptFor,titles} from './resources.js';
+const program=activeProgram(location.search);
 const routers={
   otari:['https://api.otari.ai/api/v1','alibaba/qwen3.8-flash'],
   openai:['https://api.openai.com/v1','gpt-4.1-mini'],
@@ -61,12 +63,12 @@ export function initAgent(hooks={}){
     engine.onConsent=async info=>{
       const p=Object.values(sites).slice(1).find(v=>new URL(v.origin).host===info.peerOrigin);
       if(!active||!p||here.id!=='desk'||seen.has(p.id)||info.kind!=='network'||(only&&p.id!==only)||
-        info.requestText!=='Read the public A0 price and ready time.'){
+        info.requestText!==promptFor(program)){
         audit('Stopped an unapproved destination or request.');return 'decline';
       }
       seen.add(p.id);hooks.progress?.(p.id,'asking');
       const yes=await confirmBox('Partner permission · Read only','Ask '+p.brand+'?',
-        '<p>Load this shop’s agent in your browser and read its public poster offer. No reservation will be made.</p><div class="tint"><b>'+esc(p.origin)+'</b><p>'+esc(info.requestText)+'</p></div>',
+        '<p>Load this site’s agent in your browser and read its public offer for '+titles[program].toLowerCase()+'. No reservation will be made.</p><div class="tint"><b>'+esc(p.origin)+'</b><p>'+esc(info.requestText)+'</p></div>',
         'Allow once','Decline');
       audit(p.brand+(yes?' · allowed once':' · declined'));
       hooks.progress?.(p.id,yes?'reading':'skipped');
@@ -79,14 +81,14 @@ export function initAgent(hooks={}){
     try{
       if(settings.local&&!only){
         status('Llama 3 is interpreting your question on this computer…');
-        const res=await fetch('/local/interpret',{method:'POST',headers:{'X-OneSeat':'desk','content-type':'application/json'},body:JSON.stringify({question}),signal:AbortSignal.timeout(170000)});
+        const res=await fetch('/local/interpret',{method:'POST',headers:{'X-OneSeat':'desk','content-type':'application/json'},body:JSON.stringify({question,program}),signal:AbortSignal.timeout(170000)});
         if(!res.ok)throw Error('Local inference unavailable');
         const result=await res.json();
         if(!Object.hasOwn(commands,result.route))throw Error('Unrecognized route');
         audit('Local '+result.model+' · '+result.route+' · '+result.tokens+' tokens · '+result.elapsed+' ms');
-        question=commands[result.route];
+        question=program==='poster'?commands[result.route]:({all:'Compare all three providers.',north:'Compare North Hub.',central:'Compare Central Hub.',south:'Compare South Hub.'}[result.route]??commands[result.route]);
         if(!question){
-          answer('This desk can read print offers and check status. Only you can approve or release a hold.');return {};
+          answer('This desk can read offers and check status. Only you can approve or release a hold.');return {};
         }
       }
       await engine.loadTop();
@@ -97,7 +99,7 @@ export function initAgent(hooks={}){
           if(!active||receipt.status!=='succeeded')continue;
           const p=Object.values(sites).slice(1).find(s=>receipt.action===s.url+'#'+s.read);
           if(p&&allowed.has(p.id)){
-            const verified=verifyQuote(p.id,receipt.result);
+            const verified=program==='poster'?verifyQuote(p.id,receipt.result):checkedOffer(program,p.id,receipt.result);
             if(verified){collected[p.id]=verified;hooks.progress?.(p.id,'verified');audit(p.brand+' · verified catalog v'+verified.revision)}
             else audit('Rejected a mismatched catalog for '+p.brand);
           }else audit('Read · '+receipt.action.split('#').at(-1));
@@ -105,7 +107,7 @@ export function initAgent(hooks={}){
         return receipts;
       };
       const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Timed out')),120000)});
-      const out=await Promise.race([engine.runTurn(question),timeout]);
+      const out=await Promise.race([engine.runTurn('Program '+program+'. '+question),timeout]);
       const text=String(out.text||'').slice(0,1400);
       const message=await hooks.finish?.({collected,question,only,seen,text});
       answer(message||text||'No verified answer available.');

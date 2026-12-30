@@ -1,16 +1,21 @@
 import {initAgent} from './agent.js';
 import {$,pair} from './ui.js';
-import {shops,catalog,clock} from './poster.js';
+import {catalog,clock} from './poster.js';
 import {storefront} from './art.js';
 import {here,sites} from './config.js';
-const i=shops.findIndex(s=>s.id===here.id),offer=catalog(here.id);
-document.title=here.brand+' · Sample print partner';
-$('store').style.background=['#e5eafc','#fbe4d5','#fff0c8'][i];
-$('store').innerHTML=storefront(i);
+import {activeProgram,programLink,programs,publicOffer,detail,titles,fee,hubs} from './resources.js';
+import {symbol} from './program-ui.js';
+
+const kind=activeProgram(location.search),print=kind==='poster';
+const offer=print?catalog(here.id):publicOffer(kind,here.id);
+document.title=here.brand+' · '+titles[kind];
+$('categories').innerHTML=programs.map(k=>'<a href="?program='+k+'" '+(k===kind?'aria-current="page"':'')+'>'+symbol(k,18)+titles[k]+'</a>').join('');
+$('store').innerHTML=print?storefront(hubs.indexOf(here.id)):'<div class="device">'+symbol(kind,81)+'</div>';
 $('brand').textContent=here.brand;
-$('street').textContent=shops[i].street;
-$('terms').innerHTML=pair('Size','A0 portrait')+pair('Price','₹'+offer.price/100)+pair('Base pickup',clock(offer.ready));
-$('back').href=$('desk').href=sites.desk.origin;
+$('street').textContent=print?offer.provider:titles[kind];
+$('terms').innerHTML=pair('Resource',print?'A0 portrait':offer.unit)+pair('Price',fee(offer.price))+pair(print?'Base pickup':'Terms',print?clock(offer.ready):detail(offer));
+$('back').href=sites.desk.origin+'/'+programLink(kind);
+$('desk').href=sites.desk.origin;
+$('query').placeholder='What does this offer cost?';
 $('mode').onclick=()=>$('settingsBtn').click();
 initAgent();
-

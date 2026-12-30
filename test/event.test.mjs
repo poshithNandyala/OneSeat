@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {planSchedule,assignmentsCSV,scheduleCSV} from '../sdk/event.js';
+import {findOpening,planSchedule,assignmentsCSV,scheduleCSV} from '../sdk/event.js';
 const fixture=(ranks,capacities)=>scheduleCSV({ranks,capacities,names:capacities.map((_,j)=>'S'+j),passes:ranks.map((_,p)=>'P'+p)});
 function independent(ranks,capacity){
  const free=[...capacity];let served=-1,rank=Infinity;
@@ -27,6 +27,14 @@ function verify(ranks,capacities){
    cost+=ranks[i][j];
  }
  assert.deepEqual([s.best.length-s.waiting.length,cost],independent(ranks,capacities));
+ let allocation=s.first;
+ let size=allocation.filter(x=>x!==-1).length;
+ for(let path;(path=findOpening(s,allocation));){
+   allocation=path.next;
+   assert.equal(allocation.filter(x=>x!==-1).length,++size);
+   assert(size<=ranks.length);
+ }
+ assert.equal(size,s.best.length-s.waiting.length);
  const w=s.shortfall;
  assert.equal(w.missing,s.waiting.length);
  assert.equal(w.people.length-w.slots,s.waiting.length);
@@ -56,4 +64,14 @@ test('200-pass event handles full capacity, empty rows, deterministic ties and e
 });
 test('reject invalid, ambiguous and formula-like data',()=>{
  for(const data of ['Pass,A\nCapacity,201\nA,2','Pass,A\nCapacity,0\n=X,1','Pass,B\nCapacity,1\nP,1\np,2','Pass,A,A\nCapacity,2,1\nP,1,2','Pass,A\nCapacity,1\nP,-1','Pass,A\nCapacity,1\nP'])assert.throws(()=>planSchedule(data));
+});
+test('shortest voluntary chain, protected participants and invalid assignments',()=>{
+ const plan=planSchedule(fixture([[1,2,0],[0,1,2],[1,0,0]],[1,1,1]));
+ const path=findOpening(plan);
+ assert.deepEqual(path.next,[1,2,0]);
+ assert.deepEqual(path.steps.map(s=>s.pass),[1,0,2]);
+ assert.equal(findOpening(plan,plan.first,[0]),null);
+ assert.equal(findOpening(plan,plan.first,[1]),null);
+ assert.throws(()=>findOpening(plan,[0,1,0]));
+ assert.throws(()=>findOpening(plan,[2,1,0]));
 });

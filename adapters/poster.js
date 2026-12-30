@@ -19,7 +19,7 @@ export function verifyQuote(id,raw){
 }
 export const poster={
   seed:()=>({
-    passes:people.map(p=>({id:p.id,constraints:{deadline:1020,budget:50000,exclude:[]}})),
+    passes:people.map(p=>({id:p.id,constraints:{deadline:1020,budget:50000,exclude:p.id==='noor'?['central']:[]}})),
     slots:shops.map(s=>({id:s.id,provider:s.id,terms:{...catalog(s.id),delay:0}}))
   }),
   evaluate(pass,slot){

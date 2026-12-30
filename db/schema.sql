@@ -41,6 +41,18 @@ CREATE TABLE IF NOT EXISTS oneseat.events (
   reason text NOT NULL, pass text, slot text, operation uuid
 );
 CREATE INDEX IF NOT EXISTS room_log ON oneseat.events(room,seq);
+-- Upgrade older demo databases in place. Keep existing rooms and receipts.
+DO $upgrade$
+BEGIN
+ IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='oneseat.rooms'::regclass AND conname='room_program') THEN
+   ALTER TABLE oneseat.rooms DROP CONSTRAINT IF EXISTS rooms_kind_check,
+    ADD CONSTRAINT room_program CHECK (kind IN ('poster','workshop','repairs','equipment','workshops'));
+ END IF;
+ IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='oneseat.operations'::regclass AND conname='operation_type') THEN
+   ALTER TABLE oneseat.operations DROP CONSTRAINT IF EXISTS operations_kind_check,
+    ADD CONSTRAINT operation_type CHECK (kind IN ('hold','release','switch'));
+ END IF;
+END $upgrade$;
 CREATE INDEX IF NOT EXISTS room_expiry ON oneseat.rooms(expires_at);
 COMMIT;
 

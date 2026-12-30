@@ -1,5 +1,7 @@
 import {$,icon,esc,modal,audit,notify,confirmBox,pair} from './ui.js';
-import {api,prepare,approve,commit,shop,person,short,amount,reasonText,pending,remember,call} from './client.js';
+import {populatePrograms,resourceSummary,editCriteria,resourceCards,opportunity} from './programs.js';
+import {specification,titles} from './resources.js';
+import {program,printing,api,prepare,approve,commit,shop,person,short,amount,reasonText,pending,remember,call} from './client.js';
 import {initAgent} from './agent.js';
 import {sites} from './config.js';
 import {source} from './site-actions.js';
@@ -31,8 +33,8 @@ async function start(){
  const hint=setTimeout(()=>{$('loading').textContent='The free event service is waking up. This first visit can take about a minute.'},5000);
  try{
    const room=await api('session');
-   if(room.kind==='poster')apply(room);
-   else{remember(null);apply(await api('rooms',{kind:'poster'}))}
+   if(room.kind===program)apply(room);
+   else{remember(null);apply(await api('rooms',{kind:program}))}
    $('loading').hidden=true;draw();showPanel();
   }catch(e){
    $('loading').innerHTML='The event service has not responded yet. <button class="neutral" id="retry">Try again</button>';
@@ -41,8 +43,8 @@ async function start(){
 }
 function profilePick(){
  if(!view||inTurn||working)return;
- const d=modal('Sample event','Choose a presenter','<p>Each presenter has one pass, a different route and independent preferences.</p><div class="picker">'+
- people.map(p=>'<button data-person="'+p.id+'"><span class="avatar '+p.id+'">'+p.name[0]+'</span><b>'+p.name+'</b><span class="muted">'+(view.holds.some(h=>h.pass===p.id)?'Slot held':'Poster pass')+'</span>'+(p.id===who?icon('ok'):'')+'</button>').join('')+'</div>');
+ const d=modal('Sample event','Choose a participant','<p>Each person has a separate pass and requirements. Switching the view leaves existing holds intact.</p><div class="picker">'+
+ people.map(p=>'<button data-person="'+p.id+'"><span class="avatar '+p.id+'">'+p.name[0]+'</span><b>'+p.name+'</b><span class="muted">'+(view.holds.some(h=>h.pass===p.id)?'Slot held':'Available')+'</span>'+(p.id===who?icon('ok'):'')+'</button>').join('')+'</div>');
  d.querySelectorAll('[data-person]').forEach(b=>b.onclick=()=>{d.close();choose(b.dataset.person)});
 }
 function choose(id){
@@ -51,6 +53,7 @@ function choose(id){
 function editRequest(){
  if(!view||active()||inTurn)return;
  const p=current(),c=p.constraints;
+ if(!printing)return editCriteria(p,apply);
  const d=modal('Presenter · '+person(who),'Edit print request',
    '<form id="preferences"><div class="two"><label>Session time<input type="time" id="deadline" min="15:00" max="19:59" required value="'+String(Math.floor(c.deadline/60)).padStart(2,'0')+':'+String(c.deadline%60).padStart(2,'0')+'"></label><label>Budget in ₹<input value="'+c.budget/100+'" id="budget" required min="0" max="9999" type="number"></label></div><p>We allow 10 minutes to set up before your session. The demo uses the same event day for all shops.</p><h3 class="smallTitle">Shops you can use</h3>'+
    shops.map((s,i)=>'<label class="check"><input type="checkbox" name="allowed" value="'+s.id+'" '+(!c.exclude.includes(s.id)?'checked':'')+'>'+s.name+' · '+people.find(p=>p.id===who).minutes[i]+' min walk</label>').join('')+
@@ -63,6 +66,7 @@ function editRequest(){
  });
 }
 function comparison(plan,p){
+ if(!printing)return resourceSummary(plan,p,view.slots);
  const pick=plan.best[p],n=count(plan.best);
  if(!pick&&plan.choices.find(a=>a.id===p).options.some(o=>o.reason==='budget')&&
    plan.choices.find(a=>a.id===p).options.every(o=>['budget','unchecked','withdrawn','taken','excluded'].includes(o.reason)))
@@ -74,10 +78,10 @@ function comparison(plan,p){
   (extra>0&&helped?'Arriving '+extra+' minutes later leaves '+shop(plan.best[helped.id])+' for '+helped.name+'. ':'')+
   n+' of 3 presenters can make it. This plan reserves nothing.';
 }
-source.read_request=()=>view?{summary:person(who)+' needs an A0 print for a '+clock(current().constraints.deadline)+' session. Budget '+amount(current().constraints.budget)+'. Allow 10 minutes for setup.',partners:shops.map(s=>sites[s.id].origin)}:{ok:false,reason:'The desk is starting.'};
+source.read_request=()=>view?{program,summary:!printing?program+' · '+person(who)+' · '+specification(current().constraints):person(who)+' needs an A0 print for a '+clock(current().constraints.deadline)+' session. Budget '+amount(current().constraints.budget)+'. Allow 10 minutes for setup.',partners:shops.map(s=>sites[s.id].origin)}:{ok:false,reason:'The desk is starting.'};
 source.read_hold_status=async()=>{
  await reload();const h=active();
- return {summary:h?'Your pass has a temporary hold at '+shop(h.slot)+'. No print order has been placed.':'No active hold for this sample pass.'};
+ return {summary:h?'Your pass has a temporary hold at '+shop(h.slot)+'. No external order has been placed.':'No active hold for this sample pass.'};
 };
 source.evaluate_options=async()=>{
  if(!inTurn)return {ok:false,reason:'No active turn.'};
@@ -89,7 +93,7 @@ function network(){
   // The map changes only in response to consent and verified tool events.
   $('demoMap').innerHTML=`<div class="sourceNode"><img src="./mark.svg" alt=""><span>Your browser</span></div>
    <svg viewBox="0 0 170 216" aria-hidden="true" preserveAspectRatio="none">${shops.map(({id},i)=>`<path id="edge-${id}" d="M0 108C90 108 80 ${36+i*72} 170 ${36+i*72}" pathLength="100"/>`).join('')}</svg>
-   <div id="websites" aria-live="polite">${shops.map(({id,name})=>`<div class="peer" id="peer-${id}"><i>${name[0]}</i><div>${name}<small>Not checked</small></div></div>`).join('')}</div>`;
+   <div id="websites" aria-live="polite">${shops.map(({id})=>`<div class="peer" id="peer-${id}"><i>${shop(id)[0]}</i><div>${shop(id)}<small>Not checked</small></div></div>`).join('')}</div>`;
 }
 function progress(id,state){
   const node=$('peer-'+id);
@@ -111,6 +115,7 @@ const run=initAgent({
  before:async question=>{
     if(!view)return {message:'The demo service is starting. You can try the interactive example while you wait.'};
     if(working||pending())return {message:'Wait for the current request or check its receipt first.'};
+    if(!printing)return {question};
     const p=current(),{error,values}=readChanges(question,p.constraints);
     if(error)return {message:error};
     if(!values)return {question};
@@ -132,27 +137,30 @@ const run=initAgent({
     await reload();
     const ids=Object.keys(seen);
     if(!ids.length)return 'No verified offer came back. The sample estimates are still shown. No hold was made.';
-    if(only&&seen[only])return shop(only)+' shared its A0 offer. Confirm the exact event terms before holding.';
+    if(only&&seen[only])return shop(only)+' shared its public offer. Review the terms before holding.';
     const plan=await api('proposals',{checked:ids});
     return (ids.length<3?'Partial check using '+list(ids)+'. ':'')+comparison(plan,turnPass);
  },
  done:()=>{inTurn=false;endMap();draw()}
 });
-async function review(id,releasing=false){
+async function review(id,releasing=false,move=null){
  if(working||inTurn||pending())return;
  working=true;
  try{
    if(!releasing&&!verified(id)){
-     const results=await run('Read '+shop(id)+' for my poster.',id);
+     const results=await run('Compare '+shop(id)+' for this request.',id);
      if(!results?.[id])return;
    }
-   const op=await prepare(view,who,id,releasing?active()?.id:null);
+   const op=await prepare(view,who,id,move?.hold||(releasing?active()?.id:null),!!move);
    if(await approve(op)){
      await commit(op);
      $('answer').hidden=true;
-     notify(releasing?'Slot released':'Temporary hold confirmed');
+     notify(move?'Hold moved. Original timer preserved.':releasing?'Slot released':'Temporary hold confirmed');
    }
- }finally{working=false;await reload()}
+  }finally{
+   working=false;await reload();
+   if(screen==='desk'&&$('opportunity').firstChild)$('activeHold').scrollIntoView({block:'center'});
+ }
 }
 function notice(){
  const op=pending();
@@ -162,7 +170,7 @@ function notice(){
    if(receipt.result.reason==='pending'){notify('No decision yet. Check again shortly.');return}
    remember(null);clearLab();choose(receipt.pass);await reload();
    const h=receipt.hold;
-   modal('Recovered · '+short(op),'Receipt found',pair('Shop',shop(receipt.slot))+pair('Decision',receipt.result.reason)+pair('Now',h?h.state:'No hold')+'<p>This was a status read. No request was repeated.</p><div class="buttons"><button class="primary" data-close>Done</button></div>');
+   modal('Recovered · '+short(op),'Receipt found',pair('Provider',shop(receipt.slot))+pair('Decision',receipt.result.reason)+pair('Now',h?h.state:'No hold')+'<p>This was a status read. No request was repeated.</p><div class="buttons"><button class="primary" data-close>Done</button></div>');
  });
 }
 function timer(){
@@ -177,16 +185,23 @@ function draw(){
  const c=current().constraints,h=active();
  $('profile').innerHTML='<span class="avatar '+who+'">'+person(who)[0]+'</span>'+person(who)+icon('down',15);
  $('profile').disabled=inTurn;
- $('query').placeholder='Can I make my '+clock(c.deadline)+' session?';
+ if(printing)$('query').placeholder='Can I make my '+clock(c.deadline)+' session?';
  $('query').disabled=inTurn;$('send').disabled=inTurn;
- $('send').innerHTML=inTurn?'Checking…':'Check shops '+icon('right',18);
+ $('send').innerHTML=inTurn?'Checking…':(printing?'Check shops ':'Check sites ')+icon('right',18);
+ if(printing){
  $('settingsRow').innerHTML='<span>'+icon('sheet',16)+' A0 portrait</span><span>'+icon('clock',16)+' '+clock(c.deadline)+' session</span><span>'+icon('money',16)+c.budget/100+' budget</span><button id="edit" '+(inTurn||h?'disabled':'')+'>'+icon('edit',15)+' Edit</button>';
  $('edit').onclick=editRequest;
- $('status').innerHTML=count(quotes)?'<span class="dot"></span>'+count(quotes)+' of 3 catalogs checked':'Preview · 1 slot per shop';
+ }
+ $('status').innerHTML=count(quotes)?'<span class="dot"></span>'+count(quotes)+' of 3 catalogs checked':'Preview · 1 unit per site';
  notice();
- $('activeHold').innerHTML=h?'<div class="holdRow spread"><div><b>'+icon('confirm',22)+' '+esc(shop(h.slot))+' held for '+person(who)+'</b><small>Receipt '+short(h.id)+' · A0 poster · Expires in <strong id="timer"></strong></small></div><button class="neutral" id="release" '+(pending()?'disabled':'')+'>Release slot</button></div>':'';
+ $('activeHold').innerHTML=h?'<div class="holdRow spread"><div><b>'+icon('confirm',22)+' '+esc(shop(h.slot))+' held for '+person(who)+'</b><small>Receipt '+short(h.id)+' · '+titles[program]+' · Expires in <strong id="timer"></strong></small></div><button class="neutral" id="release" '+(pending()?'disabled':'')+'>Release slot</button></div>':'';
  if(h){$('release').onclick=call(()=>review(h.slot,true));timer()}
  const plan=view.plan;
+ const busy=inTurn||working||!!pending();
+ opportunity(view,who,m=>review(m.to,false,m),choose,busy);
+ if(!printing){
+   resourceCards({view,who,hold:h,verified,busy,edit:editRequest,review});
+ }else{
  $('cards').innerHTML=shops.map((s,i)=>{
    const f=option(who,s.id),best=plan.best[who]===s.id,first=plan.first[who]===s.id;
    const tag=({late:Math.abs(f.margin)+' min late',held:'Your hold',taken:'Already held',withdrawn:'Unavailable',budget:'Over budget',excluded:'Excluded'})[f.reason]||
@@ -209,10 +224,15 @@ function draw(){
       '<p>'+esc(({late:'This leaves too little time for the 10-minute setup.',taken:'A different pass holds the slot.',withdrawn:'The shop withdrew this slot.',budget:'This offer exceeds your budget.',excluded:'Your preferences exclude this shop.'})[f.reason])+'</p><div class="buttons"><button class="neutral" data-close>Close</button>'+(!h?'<button class="primary" id="editNow">Edit request</button>':'')+'</div>');
     if($('editNow'))$('editNow').onclick=()=>{d.close();editRequest()};
  }));
+ }
  $('labTeaser').innerHTML='<div class="spread strip"><div class="flex">'+icon('family',23)+'<b>'+count(plan.best)+' of 3 can make it</b><span>See how the group pick works.</span></div><a href="#lab">Compare plans '+icon('right',16)+'</a></div>';
+ const first=plan.first[who];
+ $('startHint').innerHTML=!h&&first&&count(plan.first)<count(plan.best)&&plan.best[who]!==first?
+   '<div class="trial"><b>Try a different decision</b><span>Review '+shop(first)+' first. If that leaves someone waiting, look for a voluntary switch.</span><button class="neutral" id="tryFirst" '+(busy?'disabled':'')+'>Review '+shop(first)+' '+icon('right',15)+'</button></div>':'';
+ if($('tryFirst'))$('tryFirst').onclick=call(()=>review(first));
  if(screen==='lab')lab({view,apply,reload,choose,comparison,editRequest,review});
 }
-const screens={overview:'Coordination for AI agents',desk:'Browser agent demo',lab:'Coordination lab',plan:'Event planner',kit:'Developer kit'};
+const screens={overview:'Shared capacity for the agentic web',desk:'Browser agent demo',lab:'Coordination lab',plan:'Capacity planner',kit:'Developer kit'};
 let requestedPanel;
 function showPanel(){
  if(!requestedPanel)return;
@@ -261,12 +281,12 @@ $('reset').innerHTML=icon('reset',15)+' Reset room';
 $('reset').onclick=call(async()=>{
  if(inTurn||working)return;
  if(!await confirmBox('New sample','Start a fresh room?','<p>New demo data will replace this room in your browser. Current sample holds will expire automatically. No real reservations are affected.</p>','Reset room'))return;
- const v=await api('rooms',{kind:'poster'});who='asha';quotes={};remember(null);clearLab();for(const {id} of shops)progress(id,'idle');
+ const v=await api('rooms',{kind:program});who='asha';quotes={};remember(null);clearLab();for(const {id} of shops)progress(id,'idle');
  $('answer').hidden=true;$('query').value='';apply(v);audit('New room started.');notify('Fresh sample room ready.');
 });
 document.querySelector('.skip').onclick=e=>{e.preventDefault();$('main').focus()};
 window.addEventListener('hashchange',route);
 window.addEventListener('focus',()=>{if(screen!=='plan'&&view&&!inTurn&&!working&&!document.querySelector('dialog'))reload().catch(()=>{})});
 setInterval(timer,1000);
-network();initOverview();route();start();
+populatePrograms();network();initOverview();route();start();
 

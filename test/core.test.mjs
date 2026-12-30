@@ -2,7 +2,7 @@ import {test,before,after} from 'node:test';
 import assert from 'node:assert/strict';
 import {database} from '../db/connect.mjs';
 import {createRoom,run} from '../service/ledger.mjs';
-import {allocate} from '../sdk/index.js';
+import {allocate,relief} from '../sdk/index.js';
 import {poster,verifyQuote,catalog} from '../adapters/poster.js';
 
 let db;const rooms=[];
@@ -130,5 +130,80 @@ test('inspectable benchmark, fixed unit zero and invalid snapshots',async()=>{
   assert.throws(()=>allocate({...view,holds:[...holds,...holds]},adapter));
   assert.throws(()=>allocate({...view,slots:[{id:'__proto__'}]},adapter));
   assert.throws(()=>allocate(view,{evaluate:()=>({cost:NaN})}));
+});
+
+
+// One implementation across four program-specific eligibility models.
+for(const [kind,first,next] of [['repairs','north','south'],['equipment','south','north'],['workshops','central','north'],['poster','north','south']]){
+ test(kind+' · voluntary move increases coverage, preserves expiry and is replay-safe',async()=>{
+  const {doIt,review}=await setup(kind);
+  const initial=await doIt();
+  assert.equal(Object.keys(initial.plan.best).length,3);
+  assert.equal(Object.keys(initial.plan.first).length,2);
+  const old=await doIt('hold',{id:(await review('asha',first)).id});
+  const before=await doIt();
+  assert.equal(before.moves[0].to,next);
+  assert.deepEqual(before.moves[0].gained,['noor']);
+  const args={kind:'switch',hold:old.id,pass:'asha',slot:next,passVersion:2,slotVersion:1};
+  const m=await doIt('review',args);
+  const submit=()=>doIt('switch',{id:m.id,hold:old.id});
+  const receipt=await submit();
+  assert.equal(receipt.result.reason,'switched');
+  assert.equal(+receipt.hold.expires_at,+old.hold.expires_at);
+  assert.equal((await submit()).replay,true);
+  assert.equal((await doIt('status',{id:old.id})).hold.state,'released');
+  const moved=await doIt();
+  assert.equal(moved.holds.length,1);
+  assert.equal(moved.holds[0].slot,next);
+  assert.equal(moved.plan.best.noor,first);
+  assert.equal(moved.moves.length,0);
+  assert.equal((await doIt('hold',{id:(await review('noor',first)).id})).result.ok,true);
+ });
+ test(kind+' · a withdrawn target cannot cost someone their original hold',async()=>{
+  const {doIt,review}=await setup(kind);
+  const old=await doIt('hold',{id:(await review('asha',first)).id});
+  const m=await doIt('review',{kind:'switch',hold:old.id,pass:'asha',slot:next,passVersion:2,slotVersion:1});
+  await doIt('edit',{slot:next,version:1,withdrawn:true,delay:0});
+  assert.equal((await doIt('switch',{id:m.id,hold:old.id})).result.reason,'changed');
+  const after=await doIt();
+  assert.equal(after.holds.length,1);
+  assert.equal(after.holds[0].id,old.id);
+ });
+}
+test('catalog integrity, program constraints and stale choices',async()=>{
+ const {checkedOffer,publicOffer}=await import('../adapters/resources.js');
+ const cam=publicOffer('equipment','north');
+ assert.equal(checkedOffer('equipment','north',{...cam,resolution:2160}),null);
+ assert.equal(checkedOffer('repairs','north',cam),null);
+ for(const [kind,bad] of [['repairs',{until:1}],['equipment',{hours:0}],['workshops',{level:0}]]){
+  const {doIt,review}=await setup(kind);
+  const c=(await doIt()).passes[0].constraints;
+  const change=patch=>doIt('criteria',{pass:'asha',version:1,constraints:{...c,...patch}});
+  await assert.rejects(change(bad),/wrong_domain/);
+  const op=await review('asha','south');
+  const after=await change({exclude:['south']});
+  assert.equal(after.plan.choices[0].options[2].reason,'excluded');
+  assert.equal((await doIt('hold',{id:op.id})).result.reason,'changed');
+  await assert.rejects(review('asha','south'),/ineligible/);
+ }
+});
+test('voluntary relief respects other holds without receipt IDs and accepts numeric zero',()=>{
+ const adapter={evaluate:(p,s)=>({cost:s.id,reason:p.id===1&&s.id!==1?'blocked':null})};
+ const view={passes:[0,1,2].map(id=>({id})),slots:[0,1,2].map(id=>({id}))};
+ assert.deepEqual(relief(view,adapter),[]);
+ view.holds=[{pass:0,slot:1,state:'active'},{pass:2,slot:2,state:'active'}];
+ const moves=relief(view,adapter);
+ assert.equal(moves.length,1);
+ assert.equal(moves[0].to,0);
+ assert.deepEqual(moves[0].gained,['1']);
+ assert.deepEqual(moves[0].plan,{0:0,1:1,2:2});
+});
+
+test('the local language router can only name a hub that the question mentions',async()=>{
+ const {routeSchema}=await import('../shared/intent.js');
+ const allowed=q=>routeSchema(q).properties.route.enum;
+ assert.deepEqual(allowed('Which workshops match my experience?'),['all','status','request','unsupported']);
+ assert.deepEqual(allowed('Check South Hub for a camera'),['south','status','request','unsupported']);
+ assert.equal(allowed('How is northbound traffic?').includes('north'),false);
 });
 

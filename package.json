@@ -1,7 +1,7 @@
 {
   "name": "oneseat",
   "version": "0.1.0",
-  "description": "One active hold per pass, across participating sites",
+  "description": "Coordinate scarce resources across websites with browser agents, matching and voluntary switches",
   "private": true,
   "type": "module",
   "license": "Apache-2.0",

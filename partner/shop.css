@@ -1,1 +1,11 @@
 .shell{max-width:1010px}.bar{padding-bottom:10px;padding-top:10px}main{padding-top:48px}article,.text,section{background:white}article{display:grid;grid-template-columns:1.1fr 1fr;overflow:hidden;border:1px solid var(--line);border-radius:25px}.text,section{padding:32px}.text h1{margin:16px 0 4px;font-size:42px}#street{margin-bottom:18px;color:var(--muted)}.muted{font-size:14px;margin:18px 0}#store{display:flex;align-items:center}#store svg{width:100%}section{border-radius:20px;margin:25px 0;background:#e4f2e8}#agentForm{margin:18px 0}section .spread{font-size:13px}#answer{background:white;margin-bottom:15px}@media(max-width:760px){article{grid-template-columns:1fr}main{padding-top:20px}section,.text{padding:20px}#store svg{max-height:190px}}@media(max-width:470px){.tools{width:100%;justify-content:space-between} .bar{padding-block:15px}.text h1{font-size:34px}.text,section{padding:16px}#agentForm{padding:4px}#query{font-size:14px;padding-inline:5px}}
+:root{--ink:#11172c;--green:#2c50ed;--soft:#e8eeff;--muted:#536282;--line:#dbe3f3;--background:#f7f9fd;--tint:#eef4ff}
+#store{justify-content:center;min-height:205px;background:radial-gradient(#bacdfc 1px,transparent 1px) center / 17px 17px,linear-gradient(120deg,#eef6ff,#cadeff)}
+.device{display:grid;place-items:center;width:155px;height:155px;border-radius:40px;background:linear-gradient(140deg,#fff,#e6efff);color:var(--green);box-shadow:0 9px 0 #a7c4ff,0 25px 42px #224eca35;border:2px solid white;transform:rotate(-9deg)}
+section{background:#e9efff}
+#categories{display:flex;gap:10px;margin-bottom:22px;flex-wrap:wrap}
+#categories a{display:flex;align-items:center;gap:8px;padding:10px 16px;background:white;color:var(--ink);border:1px solid var(--line);border-radius:10px;text-decoration:none;font-weight:600;font-size:14px}
+#categories a[aria-current]{background:var(--ink);color:white}
+.primary:hover:not(:disabled),a.primary:hover{background:#2342da}
+.kicker i{background:var(--green)}
+@media(max-width:600px){#categories{display:grid;grid-template-columns:1fr 1fr}#categories a{font-size:13px;padding:10px}.device{width:115px;height:115px;border-radius:26px}.device svg{height:60px}}

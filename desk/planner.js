@@ -1,4 +1,4 @@
-import {planSchedule,assignmentsCSV,scheduleCSV} from './sdk/event.js';
+import {findOpening,planSchedule,assignmentsCSV,scheduleCSV} from './sdk/event.js';
 import {$,esc,icon,notify} from './ui.js';
 
 const sample=`Pass,Studio A,Studio B,Studio C
@@ -19,6 +19,38 @@ const total=xs=>xs.reduce((a,b)=>a+b,0);
 const plural=(v,name)=>v+' '+name+(v===1?'':name==='pass'?'es':'s');
 const count=matches=>matches.filter(x=>x>=0).length;
 const labels=(xs,list)=>xs.map(j=>esc(list[j])).join(', ');
+function transferPanel(snapshot){
+ let allocation=snapshot.first.slice(),fixed=[];
+ const host=$('transfer');
+ const {names,passes,first,best}=snapshot;
+ function draw(){
+   const path=findOpening(snapshot,allocation,fixed);
+   const gain=count(allocation)-count(first);
+   const title=path?'Make room for '+esc(passes[path.steps.at(-1).pass]):count(allocation)===passes.length?'Everyone fits':'No further switch works';
+   const explanation=path?'Start with first come. Each step frees an option for the next person. Try protecting any volunteer’s current assignment.':
+    count(allocation)<count(best)?'Someone who would need to move is staying put. Reset the exercise to consider their options again.':
+    'This draft reaches maximum participation for the current capacity. The separate group plan below also minimizes the total rank.';
+   const steps=path?path.steps.map(({pass,from,to},i)=>`<div class="transferStep">
+     <span class="transferNumber">${i+1}</span><b>${esc(passes[pass])}</b><span>${from<0?'Waiting':esc(names[from])} → <strong>${esc(names[to])}</strong></span>
+     ${from>=0?`<button data-lock="${pass}" class="quiet">Keep ${esc(passes[pass])} here</button>`:'<small>New opening</small>'}</div>`).join(''):'';
+   host.innerHTML=`<div class="spread"><div class="eyebrow">Voluntary switches · Private draft</div>
+    <span class="tag pick">${count(allocation)} / ${passes.length} fit${gain?' · +'+gain:''}</span></div>
+    <h2>${title}</h2><p>${explanation}</p>
+    ${fixed.length?'<p>Protected passes · '+esc(fixed.map(i=>passes[i]).join(', '))+'</p>':''}
+    <div class="transferList">${steps}</div>
+    <p>Use this as a discussion plan. Each person must agree before any real move. No reservations change here.</p>
+    <div class="buttons">
+    <button id="moveReset" class="quiet" ${!fixed.length&&!gain?'disabled':''}>Reset exercise</button>
+    ${gain?'<button id="saveDraft" class="neutral">Download draft ↓</button>':''}
+    ${path?'<button id="applyPath" class="primary">Preview these changes '+icon('right',15)+'</button>':''}</div>`;
+   host.querySelectorAll('[data-lock]').forEach(el=>el.onclick=()=>{fixed.push(+el.dataset.lock);draw()});
+   $('moveReset').onclick=()=>{allocation=first.slice();fixed=[];draw()};
+   if(path)$('applyPath').onclick=()=>{allocation=path.next;draw()};
+   if($('saveDraft'))$('saveDraft').onclick=()=>download(assignmentsCSV({...snapshot,best:allocation}),'oneseat-voluntary-draft.csv');
+ }
+ draw();
+}
+
 let plan,previous,history=[],baseline;
 function render(csv,change=null,reset=false){
  const next=planSchedule(csv);
@@ -61,9 +93,10 @@ function render(csv,change=null,reset=false){
  $('planUndo').onclick=()=>{if(history.length)render(history.pop(),'Restored')};
  $('seatData').value=scheduleCSV(plan);$('inputError').hidden=true;
  $('savePlan').disabled=false;
+ $('transfer').hidden=false;transferPanel(plan);
  const session=j=>j===-1?'<span class="bad">Waiting</span>':esc(names[j]);
  const changed=previous?best.filter((v,i)=>v!==previous.best[i]).length:0;
- $('matched').innerHTML='<div class="spread"><h2>Proposed assignments</h2><span class="tag standard">'+(n-count(baseline.best)>0?'+':'')+(n-count(baseline.best))+' vs original group plan</span></div>'+
+ $('matched').innerHTML='<div class="spread"><h2>Optimized assignments</h2><span class="tag standard">'+(n-count(baseline.best)>0?'+':'')+(n-count(baseline.best))+' vs original group plan</span></div>'+
     '<p class="muted">'+(previous?plural(changed,'assignment')+' changed. ':'')+'Suggestions only. No holds are created.</p>'+
     '<div class="matches"><table><thead><tr><th>Pass</th><th>First come</th><th>Group plan</th><th>Rank</th></tr></thead><tbody>'+
     passes.map((p,i)=>'<tr class="'+(previous&&best[i]!==previous.best[i]?'moved':'')+'"><td>'+esc(p)+'</td><td>'+session(first[i])+'</td><td><b>'+session(best[i])+'</b></td><td>'+(best[i]>=0?ranks[i][best[i]]:'—')+'</td></tr>').join('')+'</tbody></table></div>';
@@ -72,23 +105,24 @@ export function planner(){
  if($('seatData'))return;
  $('plan').innerHTML=`
   <div class="sectionHero"><div class="kicker"><i></i> Organizer / Private workspace</div>
-    <h1>Where would one more seat help?</h1>
-    <p>Plan one session per pass. Try the seven-pass example or bring your own anonymous list.</p>
+    <h1>Where is capacity going unused?</h1>
+    <p>Match people to any limited resource. Try changes to capacity or voluntary switches with your own anonymous data.</p>
   </div>
   <div class="double eventGrid">
    <div class="panel editor">
-    <div class="spread"><h2>Event data</h2><button class="quiet" id="useSample">Reset sample</button></div>
-    <p>Use ranks from 1 (best) to 99. Leave a cell empty if the person cannot attend. Ties are allowed.</p>
+    <div class="spread"><h2>Resource data</h2><button class="quiet" id="useSample">Reset sample</button></div>
+    <p>Use ranks from 1 (best) to 99. Leave a cell empty if that choice cannot work. Ties are allowed.</p>
     <label for="seatData">Paste CSV or edit the sample</label>
     <textarea id="seatData" spellcheck="false" autocapitalize="off" autocomplete="off" rows="10"></textarea>
     <p hidden class="bad" role="alert" id="inputError"></p>
     <input id="pickFile" hidden type="file" accept=".csv,text/csv">
     <div class="buttons"><button class="quiet" id="openCsv">Import CSV</button><button class="primary" id="runPlan">Compare plans ${icon('right',17)}</button></div>
-    <p class="privateNote">${icon('confirm',17)} The list stays in this tab. It is never sent to the shops, event service or model.</p>
+    <p class="privateNote">${icon('confirm',17)} The list stays in this tab. It is never sent to a provider, event service or model.</p>
     <div class="links flex"><button id="getExample" class="quiet">Sample CSV ↓</button><a href="./sdk/event.js" download>Planner code ↓</a></div>
    </div>
    <div class="panel" id="planOutput" aria-live="polite"></div>
   </div>
+  <div class="block" id="transfer" aria-live="polite"></div>
   <div class="block"><div id="matched"></div><div class="buttons"><button id="savePlan" class="primary">Export proposed assignments ↓</button></div></div>
   <details class="explain"><summary>What happened with real survey preferences?</summary>
     <p>We used weekday availability from 702 completed, anonymous UMass Amherst survey responses to simulate workshops in 11 time windows. We split the responses into seven groups and gave each group 20 seats per weekday. These are hypothetical events.</p>
@@ -102,7 +136,7 @@ export function planner(){
  const error=msg=>{$('inputError').textContent=msg;$('inputError').hidden=false};
  const dirty=()=>{
    $('planOutput').innerHTML='<div class="tint">Choose Compare plans to calculate the revised list.</div>';
-   $('matched').innerHTML='';$('savePlan').disabled=true;$('inputError').hidden=true;
+   $('transfer').innerHTML='';$('transfer').hidden=true;$('matched').innerHTML='';$('savePlan').disabled=true;$('inputError').hidden=true;
  };
  $('seatData').oninput=dirty;
  $('runPlan').onclick=()=>{try{render($('seatData').value,null,true);notify('New plan calculated.')}catch(e){dirty();error(e.message)}};

@@ -1,9 +1,10 @@
 import {randomUUID} from 'node:crypto';
 import {poster} from '../adapters/poster.js';
 import {workshop} from '../adapters/workshop.js';
-import {allocate} from '../sdk/index.js';
+import {resourceAdapter,validPreferences} from '../adapters/resources.js';
+import {allocate,relief} from '../sdk/index.js';
 
-const adapters={poster,workshop};
+const adapters={poster,workshop,repairs:resourceAdapter('repairs'),equipment:resourceAdapter('equipment'),workshops:resourceAdapter('workshops')};
 export class Refusal extends Error {
   constructor(status,reason){super(reason);this.status=status;this.reason=reason}
 }
@@ -63,7 +64,8 @@ export async function run(pool,room,action='state',args={}){
     const state=async()=>{
       const view=await load();
       const events=await q('SELECT seq,at,reason,pass,slot,operation FROM events WHERE room=$1 ORDER BY seq DESC LIMIT 24',[room]);
-      return {...view,now,plan:allocate(view,adapter),events};
+      const plan=allocate(view,adapter);
+      return {...view,now,plan,events,moves:relief(view,adapter,plan)};
     };
     if(action==='state')return state();
     if(action==='proposal'){
@@ -71,7 +73,7 @@ export async function run(pool,room,action='state',args={}){
       return allocate(view,adapter,args.checked);
     }
     if(action==='edit'){
-      requireThat(r.kind==='poster',403,'wrong_domain');
+      requireThat(r.kind!=='workshop'&&(r.kind!=='equipment'||args.delay===0),403,'wrong_domain');
       const [s]=await q('SELECT * FROM slots WHERE room=$1 AND id=$2',[room,args.slot]);
       requireThat(s&&s.version===args.version,409,'changed');
       const active=await q("SELECT 1 FROM holds WHERE room=$1 AND slot=$2 AND state='active'",[room,s.id]);
@@ -81,13 +83,13 @@ export async function run(pool,room,action='state',args={}){
       await event(args.withdrawn?'withdrawn':'updated',null,s.id);
       return state();
     }
-    if(action==='prefs'){
-      requireThat(r.kind==='poster',403,'wrong_domain');
+    if(action==='prefs'||action==='criteria'){
+      requireThat(action==='prefs'?r.kind==='poster':validPreferences(r.kind,args.constraints),400,'wrong_domain');
       const [p]=await q('SELECT * FROM passes WHERE room=$1 AND id=$2',[room,args.pass]);
       requireThat(p&&p.version===args.version,409,'changed');
       const active=await q("SELECT 1 FROM holds WHERE room=$1 AND pass=$2 AND state='active'",[room,p.id]);
       requireThat(!active.length,409,'active_pass');
-      const constraints={budget:args.budget,deadline:args.deadline,exclude:args.exclude};
+      const constraints=action==='criteria'?args.constraints:{budget:args.budget,deadline:args.deadline,exclude:args.exclude};
       await q('UPDATE passes SET constraints=$3,version=version+1 WHERE room=$1 AND id=$2',[room,p.id,constraints]);
       await event('preferences',p.id);
       return state();
@@ -98,14 +100,19 @@ export async function run(pool,room,action='state',args={}){
       const p=view.passes.find(p=>p.id===args.pass),s=view.slots.find(s=>s.id===args.slot);
       requireThat(p&&s,404,'unknown_option');
       requireThat(p.version===args.passVersion&&s.version===args.slotVersion,409,'changed');
-      if(args.kind==='release'){
+      let move=null;
+      if(args.kind==='switch'){
+        move=relief(view,adapter).find(m=>m.hold===args.hold&&m.pass===p.id&&m.to===s.id);
+        requireThat(move,409,'changed');
+      }else if(args.kind==='release'){
         requireThat(view.holds.some(h=>h.id===args.hold&&h.slot===s.id&&h.pass===p.id),409,'inactive');
       }else{
         requireThat(!view.holds.some(h=>h.pass===p.id),409,'active_pass');
         requireThat(!view.holds.some(h=>h.slot===s.id),409,'taken');
         requireThat(!s.withdrawn&&!adapter.evaluate(p,s).reason,409,'ineligible');
       }
-      const terms={passVersion:p.version,slotVersion:s.version,unit:s.terms,hold:args.hold||null};
+      requireThat(args.kind!=='hold'||!args.hold,400,'wrong_operation');
+      const terms={passVersion:p.version,slotVersion:s.version,unit:s.terms,hold:args.hold||null,...(move?{move}: {})};
       const [op]=await q("INSERT INTO operations(room,id,kind,pass,slot,terms,deadline) VALUES($1,$2,$3,$4,$5,$6,clock_timestamp()+interval '60 seconds') RETURNING *",
         [room,randomUUID(),args.kind,p.id,s.id,terms]);
       return strip(op);
@@ -113,7 +120,7 @@ export async function run(pool,room,action='state',args={}){
     const [op]=await q('SELECT * FROM operations WHERE room=$1 AND id=$2',[room,args.id]);
     requireThat(op,404,'unknown_operation');
     async function receipt(replay=false){
-      const [hold]=await q('SELECT * FROM holds WHERE room=$1 AND id=$2',[room,op.terms.hold||op.id]);
+      const [hold]=await q('SELECT * FROM holds WHERE room=$1 AND id=$2',[room,op.kind==='release'?op.terms.hold:op.id]);
       return {id:op.id,pass:op.pass,slot:op.slot,kind:op.kind,now,replay,
         result:op.result||{ok:false,reason:now>=op.deadline?'review_expired':'pending'},
         hold:hold?strip(hold):null};
@@ -134,7 +141,18 @@ export async function run(pool,room,action='state',args={}){
     if(action==='hold'&&active)return finish(false,'active_pass');
     if(action==='hold'&&view.holds.some(h=>h.slot===s.id))return finish(false,'taken');
     if(p.version!==op.terms.passVersion||s.version!==op.terms.slotVersion)return finish(false,'changed');
-    if(action==='release'){
+    if(action==='switch'){
+      if(!active||active.id!==op.terms.hold)return finish(false,'inactive');
+      const move=relief(view,adapter).find(m=>m.hold===active.id&&m.to===s.id);
+      if(!move||JSON.stringify(move.gained)!==JSON.stringify(op.terms.move.gained)||
+         move.before!==op.terms.move.before||move.after!==op.terms.move.after)return finish(false,'changed');
+      // The room lock and the same transaction protect both changes. A failed
+      // insert rolls back the release. A move never renews the original lease.
+      await q("UPDATE holds SET state='released' WHERE room=$1 AND id=$2",[room,active.id]);
+      await q('UPDATE slots SET version=version+1 WHERE room=$1 AND id=$2',[room,active.slot]);
+      await q("INSERT INTO holds(room,id,pass,slot,state,created_at,expires_at) VALUES ($1,$2,$3,$4,'active',$5,$6)",[room,op.id,p.id,s.id,now,active.expires_at]);
+      await event('freed_by_switch',p.id,active.slot,op.id);
+    }else if(action==='release'){
       if(!active||active.id!==op.terms.hold)return finish(false,'inactive');
       await q("UPDATE holds SET state='released' WHERE room=$1 AND id=$2 AND state='active'",[room,active.id]);
     }else{
@@ -143,7 +161,7 @@ export async function run(pool,room,action='state',args={}){
         [room,op.id,p.id,s.id,now]);
     }
     await bump(p.id,s.id);
-    return finish(true,action==='hold'?'held':'released');
+    return finish(true,action==='hold'?'held':action==='switch'?'switched':'released');
   });
 }
 

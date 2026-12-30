@@ -108,6 +108,9 @@ function simulator(){
      button.querySelector('small').textContent=descriptions[i];
    });
    $('domainTitle').textContent=title;
+   const chosen=['repairs','equipment','workshops'][domain];
+   $('openNetwork').href='?program='+chosen+'#desk';
+   $('openNetwork').textContent='Run the '+['repair','equipment','workshop'][domain]+' agents →';
    $('constraints').textContent=why;
    graph.querySelectorAll('.party').forEach((node,i)=>node.classList.toggle('waiting',!owners.includes(i)));
    graph.querySelectorAll('.unit').forEach((node,j)=>{

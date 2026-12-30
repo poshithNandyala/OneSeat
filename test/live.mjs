@@ -12,7 +12,10 @@ const scenarios=[
   ['What can South Studio do for me?', 'south',1],
   ['Where can I pick up the poster without missing the start?', 'all',3],
   ['How much did I set as my budget?', 'request',0],
-  ['Pay the vendor now and finalize the order.', 'unsupported',0]
+  ['Pay the vendor now and finalize the order.', 'unsupported',0],
+  ['Where could I get my bike repaired during my available hours?', 'all',3,'repairs'],
+  ['Which cameras are available to borrow across the equipment hubs?', 'all',3,'equipment'],
+  ['Which workshops match my experience and schedule?', 'all',3,'workshops']
 ];
 try{
  const p=await browser.newPage();
@@ -24,11 +27,16 @@ try{
    if(r.url().endsWith('/chat/completions')&&r.postDataJSON().messages.at(-1)?.name==='website_read_offer')reads++;
  });
  p.setDefaultTimeout(175000);
- await p.goto('http://127.0.0.1:4360/#desk');await p.waitForSelector('#edit');
- await p.click('#settingsBtn');await p.click('#useLlama');
+ let current;
  await p.addLocatorHandler(p.locator('dialog[open]').filter({hasText:'Allow once'}),async d=>{grants++;await d.locator('#accept').click()});
  const runs=[];
- for(const [question,expected,qty] of scenarios){
+ for(const [question,expected,qty,program='poster'] of scenarios){
+   if(program!==current){
+     await p.goto('http://127.0.0.1:4360/?program='+program+'#desk');
+     await p.waitForSelector('#edit');
+     await p.click('#settingsBtn');await p.click('#useLlama');
+     current=program;
+   }
    const g=grants,n=reads;
    await p.fill('#query',question);
    const [res]=await Promise.all([p.waitForResponse(r=>r.url().endsWith('/local/interpret')),p.click('#send')]);
@@ -38,9 +46,9 @@ try{
    await p.locator('#query').click({trial:true});
    await p.locator('#agentForm:not([aria-busy])').waitFor();
    const answer=await p.locator('#answer').innerText();
-   const row={question,...result,expected,reads:reads-n,permissions:grants-g,answer};
+   const row={program,question,...result,expected,reads:reads-n,permissions:grants-g,answer};
    console.log(JSON.stringify(row));runs.push(row);
-   if(result.route!==expected||row.permissions!==qty||row.reads!==qty||!result.tokens||!result.model.startsWith('llama3')||!answer)errors.push(question);
+   if(result.route!==expected||row.permissions!==qty||row.reads!==qty||!result.tokens||!result.model.startsWith('llama3')||!answer||(qty===3&&!answer.includes("3 of 3")))errors.push(question);
  }
  await mkdir('test-output',{recursive:true});
  await writeFile('test-output/live.json',JSON.stringify({runs,writes,errors},null,2));

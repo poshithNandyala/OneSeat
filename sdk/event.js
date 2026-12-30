@@ -95,3 +95,44 @@ export function assignmentsCSV(plan){
   return ['Pass,Session,Rank,Status',...passes.map((id,i)=>best[i]<0?id+',,,Waiting':
     [id,names[best[i]],ranks[i][best[i]],'Proposed'].join(','))].join('\r\n');
 }
+
+export function findOpening(plan,assignments=plan.first,fixed=[]){
+ const {capacities,ranks,passes}=plan;
+ if(!Array.isArray(assignments)||assignments.length!==passes.length||
+    fixed.some(i=>!Number.isInteger(i)||i<0||i>=passes.length))throw Error('Check pass indices');
+ const owners=capacities.map(()=>[]),queue=[],parent=new Map(),locked=new Set(fixed);
+ for(let i=0;i<passes.length;i++){
+   const unit=assignments[i];
+   if(unit===-1){
+     if(!locked.has(i)){queue.push(i);parent.set(i,null)}
+     continue;
+   }
+   if(!Number.isInteger(unit)||!ranks[i][unit]||!owners[unit]||owners[unit].length>=capacities[unit])throw Error('Invalid current assignment');
+   owners[unit].push(i);
+ }
+ // Multi-source BFS starts at the waiting passes. Following a full option
+ // costs one voluntary move. First spare unit reached uses the fewest moves.
+ const seen=new Set();
+ for(const i of queue){
+   const preferred=ranks[i].map((_,j)=>j).filter(j=>ranks[i][j]).sort((a,b)=>ranks[i][a]-ranks[i][b]);
+   for(const j of preferred){
+     if(seen.has(j))continue;
+     seen.add(j);
+     if(owners[j].length<capacities[j]){
+       const steps=[],next=assignments.slice();
+       let pass=i,to=j;
+       while(pass!==null){
+         const from=assignments[pass];
+         steps.push({pass,from,to});next[pass]=to;
+         to=from;pass=parent.get(pass);
+       }
+       return {steps,next};
+     }
+     for(const occupant of owners[j]){
+       if(parent.has(occupant)||locked.has(occupant))continue;
+       parent.set(occupant,i);queue.push(occupant);
+     }
+   }
+ }
+ return null;
+}

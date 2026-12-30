@@ -86,7 +86,10 @@ try{
   await p.fill('#query','Check my hold status.');await p.click('#send');await done();
   await wait('#quickReply','No active hold');
   await goto('desk');await wait('#answer','No active hold');
-  await p.fill('#query','');await p.reload();await p.waitForSelector('[data-id=south]');
+  await p.fill('#query','');
+  await shot('network');
+  await p.click('#deskPrograms [data-program=poster]');await p.waitForSelector('#settingsRow #edit');
+  await wait('#category','Printing');
   await shot('desk');
   console.log('PASS Interactive overview, adjustable constraints, reduced motion and shared browser agent session');
   await goto('lab');await shot('lab');
@@ -107,7 +110,7 @@ try{
   assert.equal(await p.locator('.peer[data-state="verified"]').count(),3);
   assert.equal(reads.filter(n=>n==='website_read_offer').length,5);
   assert(reads.includes('website_evaluate_options'));
-  await p.click('#logBtn');await wait('.log','South Studio · verified catalog');await p.keyboard.press('Escape');
+  await p.click('#logBtn');await wait('.log','South Hub · verified catalog');await p.keyboard.press('Escape');
   console.log('PASS Cross-origin consent, denial, browser agent tools, cutoff and group comparison');
   await p.click('[data-id=south]');await wait('dialog[open] h2','Review your hold');await no();
   await p.waitForFunction(()=>document.querySelectorAll('dialog').length===0);
@@ -164,6 +167,10 @@ try{
   await goto('plan');
   await wait('#shortage','3 passes can use just 2 seats');
   await shot('planner');
+  await p.click('#applyPath');await wait('#transfer','5 / 7');
+  await p.click('#applyPath');await wait('#transfer','6 / 7');
+  await wait('#transfer','No further switch works');
+  await p.click('#moveReset');await p.locator('[data-lock]').first().click();await wait('#transfer','Protected passes');
   const transmissions=[];
   const capture=req=>{if(req.url().startsWith('http'))transmissions.push(req.url())};
   p.on('request',capture);
@@ -178,6 +185,46 @@ try{
   assert.deepEqual(transmissions,[]);p.off('request',capture);
   await p.click('#useSample');
   console.log('PASS CSV import, capacity change, undo, export, invalid cells and no off-page requests');
+  // Fresh program cookies isolate concurrent tabs and the server holds.
+  for(const [program,from,to] of [
+    ['repairs','north','south'],['equipment','south','north'],
+    ['workshops','central','north'],['poster','north','south']
+  ]){
+    await p.goto(sites.desk.origin+'/?program='+program+'#desk');
+    await p.waitForSelector('#edit');
+    await p.click('#reset');await yes();await wait('#toast','Fresh sample');
+    const before=reads.filter(n=>n==='website_read_offer').length;
+    await p.click('#send');for(const id of ['north','central','south'])await consent(id);
+    await done();await wait('#answer','3 of 3');
+    assert.equal(reads.filter(n=>n==='website_read_offer').length-before,3,program);
+    assert.equal(await p.locator('.peer[data-state=verified]').count(),3);
+    await p.click('#tryFirst');await wait('dialog[open]','Review your hold');await yes();
+    await wait('#opportunity','Make room for Noor');
+    if(program==='repairs'){
+      await p.waitForSelector('#toast',{state:'hidden'});
+      await shot('switch');
+    }
+    await p.click('#moveHold');await wait('dialog[open]','Switch your hold');await no();
+    await p.waitForSelector('dialog[open]',{state:'detached'});
+    assert.equal(await p.locator('.best [data-id]').getAttribute('data-id'),from);
+    await p.click('#moveHold');await wait('dialog[open]','Switch your hold');
+    await yes();await wait('#takeTurn','View as Noor');
+    assert.equal(await p.locator('.best [data-id]').getAttribute('data-id'),to);
+    await p.click('#takeTurn');
+    await p.click('[data-id='+from+']');await yes();await wait('#activeHold','held for Noor');
+    await p.reload();await wait('#activeHold','held for Asha');
+    await p.click('#release');await yes();await p.waitForSelector('#release',{state:'detached'});
+    if(program!=='poster'){
+      await p.click('#edit');await p.fill('#budget','10');await p.click('#preferences button.primary');
+      await wait('#settingsRow','10 max');await wait('#cards','Over budget');
+      await goto('lab');await p.click('.explain summary');await wait('.explain','Eligibility');
+      const available='[data-slot='+to+']';
+      await p.click(available);await p.check('#withdraw');await p.click('#operator button.primary');await wait(available,'Withdrawn');
+    }
+    await p.click('#reset');await yes();await wait('#toast','Fresh sample');
+    console.log('PASS '+program+' reads, allocation, decline, atomic switch, second participant and reload');
+  }
+  await p.goto(sites.desk.origin+'/#desk');await p.waitForSelector('#edit');
   for(const width of [320,390,768,1024,1280]){
     await p.setViewportSize({width,height:830});
     for(const route of ['overview','desk','lab','plan','kit']){
@@ -197,7 +244,7 @@ try{
   }
   for(const s of Object.values(sites).slice(1)){
     await p.goto(s.origin+'/');await p.click('#agentForm button');await done();
-    await wait('#answer',s.brand+' offers A0');
+    await wait('#answer',s.brand+' offers Brake service');
     if(s.id==='north')await shot('shop');
   }
   assert.deepEqual(errors,[]);

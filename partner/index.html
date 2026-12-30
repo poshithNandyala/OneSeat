@@ -1,20 +1,21 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Print shop · OneSeat</title><link rel="icon" href="./mark.svg">
+<title>Resource provider · OneSeat</title><link rel="icon" href="./mark.svg">
 <link rel="stylesheet" href="./base.css"><link rel="stylesheet" href="./shop.css">
 </head><body>
 <header><div class="shell bar">
 <a class="logo" id="desk" href="#"><img src="./mark.svg" width="34" height="34" alt="">OneSeat</a>
 <div class="tools"><button id="logBtn">Agent log</button><button id="settingsBtn" aria-expanded="false" aria-label="Model settings" title="Model settings">Model settings</button></div></div></header>
 <main class="shell">
+<div id="categories" aria-label="Resource type"></div>
 <article><div id="store"></div>
-<div class="text"><div class="kicker"><i></i> Campus print partner</div>
+<div class="text"><div class="kicker"><i></i> Participating provider</div>
 <h1 id="brand"></h1><p id="street"></p>
 <div id="terms"></div>
-<p class="muted">Sample catalog for the campus symposium. The event desk checks slot availability, operator delays and your travel time.</p>
-<a class="primary" href="#" id="back">Check event availability →</a></div></article>
-<section><h2>Ask this shop</h2>
+<p class="muted">Sample catalog. OneSeat checks the current availability and your requirements before you approve a temporary hold.</p>
+<a class="primary" href="#" id="back">Check shared availability →</a></div></article>
+<section><h2>Ask this provider</h2>
 <form id="agentForm"><input id="query" data-agent-check="input" aria-label="Question" maxlength="500" placeholder="How much is an A0 poster?"><button class="primary" data-agent-check="send">Ask</button></form>
 <p id="answer" hidden aria-live="polite"></p>
 <div class="spread"><button id="mode">Guided demo</button><a target="_blank" href="./agent-manifest.json">Agent manifest ↗</a></div>

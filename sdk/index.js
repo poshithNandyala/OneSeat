@@ -62,3 +62,24 @@ export function allocate(view,adapter,checked=null) {
   return {choices,first:greedy(waiting),fewest:greedy([...waiting].sort((a,b)=>a.options.length-b.options.length)),best};
 }
 
+
+// Consider one voluntary move at a time. Every other commitment stays fixed.
+// Only offer a move if it preserves everyone in the baseline and serves more.
+export function relief(view,adapter,current=allocate(view,adapter)){
+ const moves=[];
+ const holds=view.holds??[];
+ for(const old of holds.filter(h=>h.state==='active')){
+   const free={...view,holds:holds.filter(h=>h!==old)};
+   const options=evaluate(free,adapter).choices.find(p=>p.id===old.pass).options;
+   for(const unit of options.filter(o=>o.eligible&&o.id!==old.slot)){
+     const proposed={...old,slot:unit.id};
+     const next=allocate({...free,holds:[...free.holds,proposed]},adapter).best;
+     if(Object.keys(current.best).some(id=>!Object.hasOwn(next,id)))continue;
+     const gained=Object.keys(next).filter(id=>!Object.hasOwn(current.best,id));
+     if(!gained.length)continue;
+     moves.push({pass:old.pass,hold:old.id,from:old.slot,to:unit.id,gained,
+       before:Object.keys(current.best).length,after:Object.keys(next).length,plan:next,cost:unit.cost});
+   }
+ }
+ return moves.sort((a,b)=>b.after-a.after||a.cost-b.cost);
+}
