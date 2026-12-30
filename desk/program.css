@@ -114,6 +114,31 @@ main>section>.programs a{min-height:42px;padding:9px 19px}
 .transferStep button{color:#2548cc;border:1px solid #c4d6ff;background:white;white-space:normal}
 .transferStep small{font-size:14px;color:#10724e;font-weight:650;text-align:center}
 .transferList{margin-top:18px;max-height:330px;overflow:auto}
+.existingHelp{margin:2px 0 18px;color:#2946bd;font-size:14px}
+.existingHelp summary{cursor:pointer;font-weight:650}
+.existingHelp button{min-height:36px;padding:8px 13px;white-space:normal}
+#evidence{background:linear-gradient(112deg,#f2f6ff,#e6edff);padding-block:78px}
+.studyGrid{display:grid;grid-template-columns:1fr 1fr;gap:7%;align-items:center}
+.studyGrid>*{min-width:0}
+.studyCopy h2{font-size:clamp(35px,4vw,53px);letter-spacing:-.056em;line-height:1.08;margin:18px 0 24px}
+.studyCopy p,.studyResult p{line-height:1.6;color:#475570;margin:14px 0}
+.studyCopy .inlineLink{margin-top:9px}
+.studyControl{padding:clamp(20px,3.3vw,42px);background:white;border-radius:24px;border:1px solid #d0dffb;box-shadow:0 12px 35px #3d58a10c}
+.studyControl label,.studyResult span{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:16px;font-weight:570;line-height:1.4}
+.studyControl strong{color:#254deb;letter-spacing:-.05em;font-size:26px;font-variant-numeric:tabular-nums}
+#willingness{cursor:pointer;display:block;appearance:auto;width:100%;accent-color:#3058fa;height:32px;margin:10px 0 0;padding:0;border:none;box-shadow:none}
+#shareLabels span{display:flex;justify-content:center;width:0}
+#shareLabels{display:flex;justify-content:space-between;margin:0 9px;font-size:12px;color:#566785;font-variant-numeric:tabular-nums}
+.studyResult{border-top:1px solid #e2e8f5;margin:22px 0 14px;padding-top:15px}
+.studyResult strong{font-size:clamp(42px,4vw,56px);font-weight:620}
+.studyResult span{justify-content:flex-start;gap:18px}
+.studyResult p{margin-bottom:0;font-size:15px}
+.studyBar{height:12px;background:#dee7ff;overflow:hidden;border-radius:12px;margin-block:14px}
+.studyBar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(100deg,#2854ee,#658bff)}
+.studyControl small{display:block;color:#5c677b;font-size:13px;line-height:1.55}
+@media(prefers-reduced-motion:no-preference){body:not(.still) .studyBar i{transition:width .36s ease}}
+@media(max-width:820px){#evidence{padding-block:52px}.studyGrid{grid-template-columns:1fr;gap:30px}}
+@media(max-width:440px){.studyControl label,.studyResult span{font-size:14px}.studyResult span{gap:10px}.studyResult strong{font-size:36px}#shareLabels{font-size:11px}}
 @media(max-width:720px){
  .transferStep{grid-template-columns:28px 1fr;gap:6px 12px;font-size:14px}
  .transferStep span:nth-child(3),.transferStep button,.transferStep small{grid-column:2;justify-self:start}

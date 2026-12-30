@@ -15,6 +15,9 @@ for(const site of Object.values(sites)){
   for(const [src,dst] of [['kit/runtime','runtime'],['shared',''],[desk?'desk':'partner','']])await fs.cp(src,dir+dst,{recursive:true});
   for(const [src,dst] of [['node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2','dm.woff2'],['node_modules/@fontsource-variable/dm-sans/LICENSE','font-license.txt'],['kit/LICENSE','runtime-license.txt'],['adapters/poster.js','poster.js'],['adapters/resources.js','resources.js'],['desk/mark.svg','mark.svg']])await fs.copyFile(src,dir+dst);
   if(desk){
+    // Only aggregate results are published. The browser needs no survey rows.
+    const evidence=JSON.parse(await read('evidence/workshop-simulation.json'));
+    await fs.writeFile(dir+'survey.js','export const survey='+JSON.stringify(evidence)+';\n');
     await fs.cp('sdk',dir+'sdk',{recursive:true});
     await fs.cp('adapters',dir+'adapters',{recursive:true});
     await fs.copyFile('LICENSE',dir+'license.txt');

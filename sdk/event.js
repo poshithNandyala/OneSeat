@@ -23,15 +23,26 @@ export function parseSchedule(text){
     return Number(n);
   });
   if(capacities.reduce((a,b)=>a+b,0)>200)throw Error('Use at most 200 seats across all sessions.');
-  const ranks=rows.slice(2).map(r=>r.slice(1).map(n=>{
+  // A star is a current assignment and an exclamation mark pins it.
+  // Without markers the caller gets the original first-come comparison.
+  const current=passes.map(()=>-1),fixed=[],used=capacities.map(()=>0);
+  const ranks=rows.slice(2).map((r,i)=>r.slice(1).map((n,j)=>{
     if(n===''||n==='0')return 0;
-    if(!/^[1-9]\d?$/.test(n))throw Error('Use a rank from 1 to 99, or leave a blank for an unavailable session.');
-    return Number(n);
+    const cell=/^([1-9]\d?)([*!]?)$/.exec(n);
+    if(!cell)throw Error('Use a rank from 1 to 99, optionally followed by * or !. Leave unavailable choices blank.');
+    if(cell[2]){
+      if(current[i]!==-1)throw Error(passes[i]+' has two current assignments. Mark just one choice.');
+      if(++used[j]>capacities[j])throw Error('Current assignments exceed capacity in '+names[j]+'.');
+      current[i]=j;
+      if(cell[2]==='!')fixed.push(i);
+    }
+    return Number(cell[1]);
   }));
-  return {names,capacities,passes,ranks};
+  return {names,capacities,passes,ranks,...(current.some(j=>j>=0)?{current,fixed}:{})};
 }
-export function scheduleCSV({names,capacities,passes,ranks}){
-  return [['Pass',...names],['Capacity',...capacities],...passes.map((p,i)=>[p,...ranks[i].map(v=>v||'')])].map(r=>r.join(',')).join('\n');
+export function scheduleCSV({names,capacities,passes,ranks,current,fixed=[]}){
+  const cell=(i,j,n)=>!n?'':current?.[i]===j?n+(fixed.includes(i)?'!':'*'):n;
+  return [['Pass',...names],['Capacity',...capacities],...passes.map((p,i)=>[p,...ranks[i].map((v,j)=>cell(i,j,v))])].map(r=>r.join(',')).join('\n');
 }
 function solve(matrix){
   const n=matrix.length,m=matrix[0].length;
@@ -64,13 +75,20 @@ function solve(matrix){
 }
 
 export function planSchedule(input){
-  const {ranks,capacities,names,passes}=parseSchedule(input);
+  const parsed=parseSchedule(input);
+  const {ranks,capacities,names,passes,current,fixed=[]}=parsed;
+  const allowed=ranks.map((row,i)=>fixed.includes(i)?row.map((v,j)=>j===current[i]?v:0):row);
   const seats=capacities.flatMap((n,j)=>Array(n).fill(j));
   const penalty=99*passes.length+1;
-  const matrix=ranks.map(row=>[...seats.map(j=>row[j]||penalty*2),...Array(passes.length).fill(penalty)]);
+  // A validated current assignment is already feasible. Losing one existing
+  // participant costs more than every ordinary waiting and preference cost.
+  const matrix=allowed.map((row,i)=>{
+    const miss=current?.[i]>=0?penalty*(passes.length+1):penalty;
+    return [...seats.map(j=>row[j]||miss*2),...Array(passes.length).fill(miss)];
+  });
   const best=solve(matrix).map(c=>seats[c]??-1);
   const remaining=capacities.slice();
-  const first=ranks.map(row=>{
+  const first=current?.slice()??ranks.map(row=>{
     const j=row.reduce((winner,r,i)=>r&&remaining[i]&&(winner===-1||r<row[winner])?i:winner,-1);
     if(j!==-1)remaining[j]--;
     return j;
@@ -80,7 +98,7 @@ export function planSchedule(input){
   const waiting=best.flatMap((s,i)=>s===-1?[i]:[]);
   const reached=new Set(waiting),options=new Set();
   for(const p of reached){
-    ranks[p].forEach((rank,j)=>{
+    allowed[p].forEach((rank,j)=>{
       if(!rank||options.has(j))return;
       options.add(j);
       best.forEach((s,i)=>{if(s===j)reached.add(i)});
@@ -88,7 +106,7 @@ export function planSchedule(input){
   }
   const slots=[...options].reduce((a,j)=>a+capacities[j],0);
   const shortfall={people:[...reached],options:[...options],slots,missing:reached.size-slots};
-  return {passes,names,capacities,ranks,first,best,waiting,shortfall};
+  return {...parsed,first,best,waiting,shortfall};
 }
 export function assignmentsCSV(plan){
   const {names,passes,best,ranks}=plan;
@@ -100,9 +118,10 @@ export function findOpening(plan,assignments=plan.first,fixed=[]){
  const {capacities,ranks,passes}=plan;
  if(!Array.isArray(assignments)||assignments.length!==passes.length||
     fixed.some(i=>!Number.isInteger(i)||i<0||i>=passes.length))throw Error('Check pass indices');
- const owners=capacities.map(()=>[]),queue=[],parent=new Map(),locked=new Set(fixed);
+ const owners=capacities.map(()=>[]),queue=[],parent=new Map(),locked=new Set([...(plan.fixed??[]),...fixed]);
  for(let i=0;i<passes.length;i++){
    const unit=assignments[i];
+   if((plan.fixed?.includes(i)&&unit!==plan.current[i])||(plan.current?.[i]>=0&&unit<0))throw Error('Current commitments must be kept');
    if(unit===-1){
      if(!locked.has(i)){queue.push(i);parent.set(i,null)}
      continue;

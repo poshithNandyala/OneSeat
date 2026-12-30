@@ -1,4 +1,4 @@
-import {planSchedule,scheduleCSV} from '../sdk/event.js';
+import {planSchedule,scheduleCSV,findOpening} from '../sdk/event.js';
 import {writeFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 let text='';
@@ -10,16 +10,30 @@ const perms=a=>!a.length?[[]]:a.flatMap(d=>perms(a.filter(v=>v!==d)).map(p=>[d,.
 const orders=perms([0,1,2,3,4]);
 function greedy(rows,order){
  const left=capacities.slice();
- let count=0;
+ const assigned=[];
  for(const r of rows){
    const j=order.find(j=>r[j]&&left[j]);
-   if(j!==undefined){left[j]--;count++}
+   assigned.push(j??-1);
+   if(j!==undefined)left[j]--;
  }
- return count;
+ return assigned;
 }
 const sum=a=>a.reduce((x,y)=>x+y,0);
 const mean=a=>Number((sum(a)/a.length).toFixed(2));
+const count=assigned=>assigned.filter(j=>j>=0).length;
 const stats=[];
+// After first come we cannot simply reassign everyone. Freeze nonvolunteers
+// at their actual choices and ask how many more passes could be served.
+// These willingness levels are hypothetical. Membership is nested as the
+// threshold rises and repeatable across all 120 ways of breaking a tie.
+const shares=[0,1,5,10,25,50,100];
+const draws=20;
+const series=()=>Array(orders.length*draws).fill(0);
+const trials=shares.map(percent=>({percent,added:series(),moves:series()}));
+let seed=573;
+function sample(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+let change;
+
 for(let h=0;h<11;h++){
  let exact=0,eligible=0;
  const fc=orders.map(()=>0),fewest=orders.map(()=>0);
@@ -33,11 +47,38 @@ for(let h=0;h<11;h++){
    for(const day of [0,1,2,3,4])assert(result.best.filter(d=>d===day).length<=capacities[day]);
    eligible+=ranks.filter(row=>row.some(Boolean)).length;
    exact+=n;
-   orders.forEach((order,k)=>{fc[k]+=greedy(ranks,order);fewest[k]+=greedy(sorted,order)});
+   const samples=h===6?Array.from({length:draws},()=>passes.map(()=>100*sample())):[];
+   orders.forEach((order,k)=>{
+     const first=greedy(ranks,order);
+     fc[k]+=count(first);fewest[k]+=count(greedy(sorted,order));
+     if(h!==6||count(first)===n)return; // 2–3 pm. All acceptable days tie.
+     samples.forEach((willingness,d)=>{
+       const index=k*draws+d;
+       let last=count(first);
+       for(const trial of trials){
+         const fixed=first.flatMap((slot,i)=>slot>=0&&willingness[i]>=trial.percent?[i]:[]);
+         let current=first;
+         for(let opening;(opening=findOpening(result,current,fixed));){
+           trial.moves[index]+=opening.steps.length-1;
+           current=opening.next;
+         }
+         assert(fixed.every(i=>current[i]===first[i]));
+         assert(current.every((j,i)=>j!==-1||first[i]===-1));
+         const total=count(current);
+         assert(total>=last&&total<=n);last=total;
+         if(trial.percent===100)assert.equal(total,n);
+         trial.added[index]+=total-count(first);
+       }
+     });
+   });
  }
  assert(Math.max(...fc,...fewest)<=exact);
+ if(h===6)change={window:h+1,draws,initialMean:mean(fc),rows:trials.map(t=>({
+   willingnessThresholdPct:t.percent,extraMean:mean(t.added),extraMin:Math.min(...t.added),extraMax:Math.max(...t.added),
+   matchMean:mean(t.added.map((v,i)=>v+fc[Math.floor(i/draws)])),moveMean:mean(t.moves)
+ }))};
  stats.push({window:h+1,eligible,firstMean:mean(fc),firstMin:Math.min(...fc),firstMax:Math.max(...fc),fewestMean:mean(fewest),fewestMax:Math.max(...fewest),exact});
 }
-console.table(stats);
-const report={completed:data.length,groups:groups.map(a=>a.length),seatsPerDay:20,dayOrders:orders.length,stats};
+console.table(stats);console.table(change.rows);
+const report={completed:data.length,groups:groups.map(a=>a.length),seatsPerDay:20,dayOrders:orders.length,stats,change};
 await writeFile('evidence/workshop-simulation.json',JSON.stringify(report,null,2)+'\n');

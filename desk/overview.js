@@ -1,6 +1,7 @@
 import {$,icon,modal} from './ui.js';
 import {planSchedule} from './sdk/event.js';
 import {sculpture} from './sculpture.js';
+import {survey} from './survey.js';
 
 // Rows describe what a person can use, in preference order. Zero rules out a
 // pairing. Only the uncoordinated example grants one person's entire wishlist.
@@ -153,7 +154,23 @@ function miniatures(){
  }).join('')+'<path class="signalSweep" d="M-30 2H14L64 144H20Z" fill="white" opacity=".52"/>');
 }
 
+function evidence(){
+ const {rows,window,initialMean}=survey.change;
+ const gap=survey.stats[window-1].exact-initialMean;
+ const input=$('willingness');
+ $('shareLabels').innerHTML=rows.map(r=>'<span>'+r.willingnessThresholdPct+'%</span>').join('');
+ input.oninput=()=>{
+   const r=rows[input.valueAsNumber],pct=r.willingnessThresholdPct+'%';
+   $('share').textContent=pct;
+   input.setAttribute('aria-valuetext',pct+' chance of volunteering');
+   $('recovered').textContent='+'+r.extraMean.toFixed(2);
+   document.querySelector('.studyBar i').style.width=Math.min(100,100*r.extraMean/gap)+'%';
+   $('rangeText').textContent=Math.round(r.extraMean/gap*100)+'% of the initial gap closed. '+(r.extraMax?'Individual runs gained '+r.extraMin+' to '+r.extraMax+' places.':'With no volunteers, the initial assignments stand.');
+ };
+ input.oninput();
+}
 export function initOverview(){
+ evidence();
  $('artwork').innerHTML=sculpture();
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  let paused=false;

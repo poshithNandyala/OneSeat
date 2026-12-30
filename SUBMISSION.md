@@ -20,12 +20,12 @@ Try the first choice in repairs. Asha can approve a move to 14:00, freeing 09:00
 
 The [coordination lab](https://oneseat-poshith.vercel.app/#lab/recovery) lets you lose a reply after the database commits. Submit a competing request, then recover the original receipt. The service enforces one active hold per pass and per unit.
 
-Organizers can use the [capacity planner](https://oneseat-poshith.vercel.app/#plan) with their own anonymous list of up to 200 passes. It identifies which options are oversubscribed, finds chains of voluntary changes, respects protected assignments in the draft and tests where adding one unit could help. Data stays in the tab and the draft creates no bookings. The [developer kit](https://oneseat-poshith.vercel.app/#kit) shares the planners, resource adapters and reproducible tests.
+Organizers can use the [capacity planner](https://oneseat-poshith.vercel.app/#plan) with their own anonymous list of up to 200 passes. They can mark current choices and fix assignments for people who cannot move. It identifies which options are oversubscribed, finds chains of voluntary changes, respects protected assignments in the draft and tests where adding one unit could help. Data stays in the tab and the draft creates no bookings. The [developer kit](https://oneseat-poshith.vercel.app/#kit) shares the planners, resource adapters and reproducible tests.
 
 ## What we tested
 
 - In all 512 small eligibility patterns, the planner matched the maximum possible attendance. First come did so in 417 patterns and fewest-options-first in 497. The counts describe this experiment only.
-- We simulated workshop matching with 702 completed survey responses. A fewest-options-first baseline tied the exact solver for attendance across every time window. We have not measured an attendance change at a live event.
+- We simulated workshop matching with 702 completed survey responses. A fewest-options-first baseline tied the exact solver for attendance across every time window. In a [separate simulation](https://oneseat-poshith.vercel.app/#overview/evidence) starting *after* first-come allocation in the 2–3 pm window, assuming a 10% chance that a holder could switch produced 5.52 extra matches on average across 2,400 combinations. Some runs gained zero. We have not measured actual willingness or attendance at a live event.
 - Across 200 pairs of competing database requests, exactly one succeeded per pair.
 - All four sites are part of this project. Each program uses its own pool of sample inventory. The demonstration assumes a trusted organizer and valid passes. No third-party bookings, payments or external orders take place.
 

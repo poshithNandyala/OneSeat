@@ -80,6 +80,28 @@
     <a href="#lab"><b>04 / Reassign</b><h3>Open a spot</h3><p>When a move would help, the holder can approve a switch. Both changes succeed together or the old hold stays in place until expiry.</p></a>
    </div>
   </div>
+  <section id="evidence" aria-labelledby="evidenceTitle">
+   <div class="shell studyGrid">
+    <div class="studyCopy">
+     <div class="overline">Workshop simulation · 702 survey responses</div>
+     <h2 id="evidenceTitle">What if only a few people can switch?</h2>
+     <p>We used published student availability to simulate workshops from 2 to 3 pm. Of 669 people with a day that worked, first come left an average of 5.8 without a place.</p>
+     <p>Change the chance that a holder can move. Everyone else keeps their day. The number of seats stays the same.</p>
+     <a class="inlineLink" href="https://github.com/poshithNandyala/OneSeat/blob/main/research/README.md#after-people-have-chosen" target="_blank" rel="noreferrer">See the data and assumptions ↗</a>
+    </div>
+    <div class="studyControl">
+     <label for="willingness">Assumed chance of volunteering <strong id="share"></strong></label>
+     <input type="range" id="willingness" min="0" max="6" value="3" step="1">
+     <div id="shareLabels" aria-hidden="true"></div>
+     <div class="studyResult" aria-live="polite" aria-atomic="true">
+      <span><strong id="recovered"></strong> more people placed on average</span>
+      <div class="studyBar" aria-hidden="true"><i></i></div>
+      <p id="rangeText"></p>
+     </div>
+     <small>2,400 simulated runs per setting. Willingness is hypothetical. Actual attendance was never measured.</small>
+    </div>
+   </div>
+  </section>
   <div class="checks">
     <div class="overline">Test the rules</div>
     <h2>Put the rules to the test.</h2>

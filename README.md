@@ -1,6 +1,6 @@
 # OneSeat
 
-[**Open the website**](https://oneseat-poshith.vercel.app/) · [Interactive comparison](https://oneseat-poshith.vercel.app/#overview/play) · [Browser agents](https://oneseat-poshith.vercel.app/#desk) · [Recovery test](https://oneseat-poshith.vercel.app/#lab/recovery) · [Plan capacity](https://oneseat-poshith.vercel.app/#plan) · [Developer kit](https://oneseat-poshith.vercel.app/#kit)
+[**Open the website**](https://oneseat-poshith.vercel.app/) · [Interactive comparison](https://oneseat-poshith.vercel.app/#overview/play) · [Browser agents](https://oneseat-poshith.vercel.app/#desk) · [Switch simulation](https://oneseat-poshith.vercel.app/#overview/evidence) · [Recovery test](https://oneseat-poshith.vercel.app/#lab/recovery) · [Plan capacity](https://oneseat-poshith.vercel.app/#plan) · [Developer kit](https://oneseat-poshith.vercel.app/#kit)
 
 [![Verify OneSeat](https://github.com/poshithNandyala/OneSeat/actions/workflows/verify.yml/badge.svg)](https://github.com/poshithNandyala/OneSeat/actions/workflows/verify.yml)
 
@@ -55,11 +55,15 @@ P01,1,2
 P02,1,
 ```
 
-Start from first come and try **Preview these changes**. The planner finds an opening requiring the fewest volunteers for the next waiting pass it can accommodate. Protect a pass to see what remains possible. The suggested chain is a private draft. Only the single-holder flow in the agent demo can change a live sample hold.
+Have existing assignments? Select **Already assigned some resources?** to load a worked example. Mark the current rank with a star (`1*`) if a holder may volunteer, or an exclamation mark (`2!`) to keep their exact choice fixed. Everyone who already has a place keeps a place. A preview never implies consent.
+
+![Two possible volunteers, one fixed assignment and a waiting pass](evidence/chain.png)
+
+Start from your existing assignments or first come and try **Preview these changes**. The planner finds an opening requiring the fewest volunteers for the next waiting pass it can accommodate. Protect a pass to see what remains possible. The suggested chain is a private draft. Only the single-holder flow in the agent demo can change a live sample hold.
 
 We expand capacity into individual seat columns. A rectangular Hungarian assignment maximizes attendance before minimizing total rank. Waiting costs more than the sum of all available ranks. For shortages, an alternating search from waiting passes finds a set of people who collectively have too few reachable seats. Adding one of those seats is a reproducible experiment. Review the proposed assignments before making any commitments. The browser never transmits the list during import, planning or export. No seat is reserved by this private planning tool.
 
-Our [evaluation](research/README.md) covers all 512 three-by-three eligibility patterns, 600 ranked groups, a 200-pass case and a hypothetical workshop using 702 completed survey responses. In the workshop simulation, serving the fewest-options group first reached the same attendance as the exact solver. See the [per-window results](evidence/workshop-simulation.json) and limitations.
+Our [evaluation](research/README.md) covers all 512 three-by-three eligibility patterns, 600 ranked groups, a 200-pass case and a hypothetical workshop using 702 completed survey responses. In the workshop simulation, serving the fewest-options group first reached the same attendance as the exact solver. Our [voluntary switch simulation](https://oneseat-poshith.vercel.app/#overview/evidence) asks what could still improve once first-come choices have already been made. See the [per-window results](evidence/workshop-simulation.json) and limitations.
 
 ## Run the demo
 

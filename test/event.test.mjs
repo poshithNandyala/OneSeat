@@ -2,16 +2,16 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {findOpening,planSchedule,assignmentsCSV,scheduleCSV} from '../sdk/event.js';
 const fixture=(ranks,capacities)=>scheduleCSV({ranks,capacities,names:capacities.map((_,j)=>'S'+j),passes:ranks.map((_,p)=>'P'+p)});
-function independent(ranks,capacity){
+function independent(ranks,capacity,current=[],fixed=[]){
  const free=[...capacity];let served=-1,rank=Infinity;
  function visit(i,total,cost){
    if(i===ranks.length){
      if(total>served||(total===served&&cost<rank)){served=total;rank=cost}
      return;
    }
-   visit(i+1,total,cost);
+   if(!(current[i]>=0))visit(i+1,total,cost);
    for(const [j,r] of ranks[i].entries()){
-     if(!r||!free[j])continue;
+     if(!r||!free[j]||(fixed.includes(i)&&current[i]!==j))continue;
      free[j]--;visit(i+1,total+1,cost+r);free[j]++;
    }
  }
@@ -74,4 +74,37 @@ test('shortest voluntary chain, protected participants and invalid assignments',
  assert.equal(findOpening(plan,plan.first,[1]),null);
  assert.throws(()=>findOpening(plan,[0,1,0]));
  assert.throws(()=>findOpening(plan,[2,1,0]));
+});
+test('existing and fixed assignments round trip and never displace a holder',()=>{
+ const csv='Pass,A,B,C\nCapacity,1,1,1\nP1,1*,2,\nP2,,1*,2\nP3,1,,';
+ const flexible=planSchedule(csv);
+ assert.equal(scheduleCSV(flexible),csv);
+ assert.deepEqual(flexible.first,[0,1,-1]);
+ assert.deepEqual(flexible.best,[1,2,0]);
+ assert.deepEqual(findOpening(flexible).next,flexible.best);
+ const pinned=planSchedule(csv.replace('1*','1!'));
+ assert.deepEqual(pinned.best,pinned.first);
+ assert.equal(findOpening(pinned),null);
+ assert.throws(()=>findOpening(pinned,flexible.best));
+ assert.throws(()=>planSchedule(csv.replace('1*,2','1*,2!')),/two current/);
+ assert.throws(()=>planSchedule(csv.replace('P3,1','P3,1!')),/capacity/);
+ assert.deepEqual(planSchedule('Pass,A\nCapacity,1\nP1,1\nP2,99*').best,[-1,0]);
+});
+test('all 512 eligibility patterns with partially fixed existing assignments',()=>{
+ for(let k=0;k<512;k++){
+   const ranks=[0,1,2].map(i=>[0,1,2].map(j=>k&(1<<(i*3+j))?1+((i*19+j*71+k)%99):0));
+   const capacities=[1,1,1],p=planSchedule(fixture(ranks,capacities));
+   const current=p.first.map((v,i)=>(i+k)%4===0?-1:v);
+   for(const mask of [0,1,2,3,4,5,6,7]){
+     const fixed=current.flatMap((v,i)=>v>=0&&(mask&(1<<i))?[i]:[]);
+     const s=planSchedule(scheduleCSV({...p,current,fixed}));
+     assert.deepEqual([s.best.filter(v=>v>=0).length,s.best.reduce((cost,j,i)=>cost+(j>=0?ranks[i][j]:0),0)],independent(ranks,capacities,current,fixed));
+     assert(current.every((v,i)=>v<0||s.best[i]>=0));
+     assert(fixed.every(i=>s.best[i]===current[i]));
+     assert.equal(s.shortfall.missing,s.waiting.length);
+     let currentPlan=s.first;
+     for(let path;(path=findOpening(s,currentPlan));)currentPlan=path.next;
+     assert.equal(currentPlan.filter(v=>v===-1).length,s.waiting.length);
+   }
+ }
 });

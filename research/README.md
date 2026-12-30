@@ -26,6 +26,28 @@ Each time window is a separate alternative event, so rows across time windows mu
 
 Reproduce from the project root with `python research/survey.py` and Node 24. Python uses only its standard library. It streams availability indicators to the planner and saves only the [aggregate results](../evidence/workshop-simulation.json). The survey authors and institutions have no affiliation with OneSeat.
 
+## After people have chosen
+
+Once people have taken places, changing the queue order is too late. In the 2–3 pm workshop simulation, we started with each first-come result and asked what could still change if some holders were willing to move. Try the [interactive results](https://oneseat-poshith.vercel.app/#overview/evidence).
+
+![Voluntary switch simulation](../evidence/evidence.png)
+
+For each of the 120 weekday orders, we tested 20 repeatable draws of which original holders could move. Every holder gets a pseudorandom value between 0 and 100. A value below the chosen threshold means the holder can switch to any acceptable day. Everyone else keeps the original day. We reused the same draws across settings and weekday orders. Each setting therefore has 2,400 combinations of order and draw, all based on the same 702 responses. This is a sensitivity analysis. The survey did not ask people to volunteer.
+
+We call [findOpening](../sdk/event.js) until it cannot find another match. Existing participants retain a place. An opening can involve one switch or several. Each step in the chain requires consent in practice. The fixed set covers the original nonvolunteers. Newly placed passes have no prior commitment and can change in the draft.
+
+| Assumed chance of volunteering | Mean placements | Mean extra placements | Range of extra placements |
+| ---: | ---: | ---: | ---: |
+| 0% | 663.20 | 0.00 | 0–0 |
+| 1% | 664.54 | 1.34 | 0–9 |
+| 5% | 667.61 | 4.41 | 0–20 |
+| 10% | 668.72 | 5.52 | 0–20 |
+| 25% | 669.00 | 5.80 | 0–20 |
+| 50% | 669.00 | 5.80 | 0–20 |
+| 100% | 669.00 | 5.80 | 0–20 |
+
+Each row uses the same inventory and the same eligible group of 669. The 2–3 pm case is an illustration of a busy window. When first come already fit everyone, there was nothing to recover. Different schedules, tie orders or willingness can produce different outcomes. The displayed 95% at the 10% setting means 5.52 of the average 5.8 missing placements in this example. It is not a claim of 95% more attendance. See the [simulation script](simulate.mjs) and [aggregate results](../evidence/workshop-simulation.json).
+
 ## What we learned from existing projects
 
 | Source | Lesson we put into the project | Where to check |
@@ -43,4 +65,4 @@ These projects informed engineering choices. The packaged browser runtime is fro
 
 ## Model evaluation
 
-An initial local test of Llama 3 selected the saved-request route for a feasibility question. After we clarified the difference in its instructions, the [six-case rerun](../evidence/llama3-local.json) selected the expected route for each question with seven consented catalog reads and zero attempted writes. These are development examples reused during prompt tuning. Performance on other questions is unknown. The public guided path uses a scripted planner. The local model chooses a bounded read plan and never acquires write access. The real hosted-provider conformance check remains open.
+In development, Llama 3 first interpreted a feasibility question as a request for saved preferences. We clarified the instructions. Later, it chose one provider for a general workshop question. The local routing schema now allows a single hub only when it is named. The [nine-case rerun](../evidence/llama3-local.json) selected the expected route across all four programs with 16 consented catalog reads and zero hold attempts. These examples were reused during tuning. Performance on other questions is unknown. The public guided path uses a script. The local model chooses a bounded read plan and never acquires write access. The real hosted-provider conformance check remains open.

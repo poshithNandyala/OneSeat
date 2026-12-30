@@ -244,7 +244,7 @@ function showPanel(){
 function route(){
  const [target,detail]=location.hash.slice(1).split('/');
  if(target==='main')return;
- requestedPanel=({'lab/recovery':'.fault','kit/benchmark':'#benchRun','overview/play':'#playground'})[target+'/'+detail];
+ requestedPanel=({'lab/recovery':'.fault','kit/benchmark':'#benchRun','overview/play':'#playground','overview/evidence':'#evidence'})[target+'/'+detail];
  screen=Object.hasOwn(screens,target)?target:'overview';
  const home=screen==='overview';
  document.body.dataset.screen=screen;

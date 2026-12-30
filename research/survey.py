@@ -5,11 +5,19 @@ from csv import DictReader
 from io import StringIO
 from json import dumps
 from subprocess import run
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 SOURCE = ("https://raw.githubusercontent.com/Fair-and-Explainable-Decision-Making/"
           "course-allocation-data/2c1143e1b737aafeebb751f6e2f9bf3815998beb/resources/survey_data.csv")
-with urlopen(SOURCE, timeout=45) as response:
+try:
+    response = urlopen(SOURCE, timeout=30)
+except OSError:
+    # Same commit and file via GitHub's content API.
+    alternate = ("https://api.github.com/repos/Fair-and-Explainable-Decision-Making/"
+                 "course-allocation-data/contents/resources/survey_data.csv"
+                 "?ref=2c1143e1b737aafeebb751f6e2f9bf3815998beb")
+    response = urlopen(Request(alternate, headers={"Accept": "application/vnd.github.raw+json"}), timeout=30)
+with response:
     reader = DictReader(StringIO(response.read().decode("utf-8-sig")))
     availability = []
     for row in reader:

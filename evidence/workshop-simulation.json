@@ -122,5 +122,68 @@
       "fewestMax": 186,
       "exact": 186
     }
-  ]
+  ],
+  "change": {
+    "window": 7,
+    "draws": 20,
+    "initialMean": 663.2,
+    "rows": [
+      {
+        "willingnessThresholdPct": 0,
+        "extraMean": 0,
+        "extraMin": 0,
+        "extraMax": 0,
+        "matchMean": 663.2,
+        "moveMean": 0
+      },
+      {
+        "willingnessThresholdPct": 1,
+        "extraMean": 1.34,
+        "extraMin": 0,
+        "extraMax": 9,
+        "matchMean": 664.54,
+        "moveMean": 1.34
+      },
+      {
+        "willingnessThresholdPct": 5,
+        "extraMean": 4.41,
+        "extraMin": 0,
+        "extraMax": 20,
+        "matchMean": 667.61,
+        "moveMean": 4.43
+      },
+      {
+        "willingnessThresholdPct": 10,
+        "extraMean": 5.52,
+        "extraMin": 0,
+        "extraMax": 20,
+        "matchMean": 668.72,
+        "moveMean": 5.53
+      },
+      {
+        "willingnessThresholdPct": 25,
+        "extraMean": 5.8,
+        "extraMin": 0,
+        "extraMax": 20,
+        "matchMean": 669,
+        "moveMean": 5.8
+      },
+      {
+        "willingnessThresholdPct": 50,
+        "extraMean": 5.8,
+        "extraMin": 0,
+        "extraMax": 20,
+        "matchMean": 669,
+        "moveMean": 5.8
+      },
+      {
+        "willingnessThresholdPct": 100,
+        "extraMean": 5.8,
+        "extraMin": 0,
+        "extraMax": 20,
+        "matchMean": 669,
+        "moveMean": 5.8
+      }
+    ]
+  }
 }

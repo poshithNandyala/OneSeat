@@ -78,6 +78,12 @@ try{
   await p.click('#availability');await p.click('#restoreChoices');
   await p.click('#nextStage');assert.equal(await text('#served b'),'2');
   await p.click('#nextStage');assert.equal(await text('#served b'),'3');
+  await p.locator('#evidence').screenshot({path:out+'/evidence.png',animations:'disabled'});
+  await p.locator('#willingness').press('Home');await wait('#recovered','+0.00');
+  await p.locator('#willingness').press('End');await wait('#recovered','+5.80');
+  await p.locator('#willingness').press('Home');
+  for(let i=0;i<3;i++)await p.locator('#willingness').press('ArrowRight');
+  await wait('#recovered','+5.52');
   await p.click('a[href="#lab/recovery"]');await p.waitForSelector('#testStep');
   await goto('overview');await p.click('a[href="#kit/benchmark"]');await p.waitForSelector('#benchRun');
   await goto('overview');
@@ -182,6 +188,15 @@ try{
   assert.equal(saved.suggestedFilename(),'oneseat-assignments.csv');
   await p.fill('#seatData','Pass,X\nCapacity,2\n=bad,1');await p.click('#runPlan');await wait('#inputError','labels');
   assert(await p.isDisabled('#savePlan'));
+  await p.click('.existingHelp summary');await p.click('#useExisting');
+  await wait('#transfer','Fixed in all plans · P04');
+  assert.equal(await p.locator('.transferStep').count(),3);
+  assert(await p.isDisabled('[data-minus="0"]'));
+  await p.locator('#transfer').screenshot({path:out+'/chain.png',animations:'disabled'});
+  await p.click('[data-lock="1"]');await wait('#transfer','No further switch works');
+  await p.click('#moveReset');await p.click('#applyPath');await wait('#transfer','4 / 4');
+  await p.click('[data-plus="0"]');await p.click('#planUndo');await wait('#transfer','Fixed in all plans · P04');
+  assert((await p.inputValue('#seatData')).includes('2!'));
   assert.deepEqual(transmissions,[]);p.off('request',capture);
   await p.click('#useSample');
   console.log('PASS CSV import, capacity change, undo, export, invalid cells and no off-page requests');
@@ -236,7 +251,7 @@ try{
       }
       if(route==='overview'){
         if(width===390)await p.screenshot({path:out+'/overview-phone.png',animations:'disabled'});
-        for(const sel of ['.pitch','.domainSwitch','.board','#graph','#tryForm','.questions']){
+        for(const sel of ['.pitch','.domainSwitch','.board','#graph','#tryForm','.studyControl','.questions']){
           assert(await p.locator(sel).evaluate(el=>el.scrollWidth<=el.clientWidth+1),sel+' clipped at '+width);
         }
       }

@@ -10,6 +10,12 @@ P04,1,,
 P05,,1,
 P06,,1,
 P07,,1,`;
+const existing=`Pass,North,Central,South,East
+Capacity,1,1,1,1
+P01,1*,2,,
+P02,,1*,2,
+P03,1,,,
+P04,,1,,2!`;
 const download=(text,name)=>{
  const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));
@@ -22,12 +28,12 @@ const labels=(xs,list)=>xs.map(j=>esc(list[j])).join(', ');
 function transferPanel(snapshot){
  let allocation=snapshot.first.slice(),fixed=[];
  const host=$('transfer');
- const {names,passes,first,best}=snapshot;
+ const {names,passes,first,best,current,fixed:pinned=[]}=snapshot;
  function draw(){
    const path=findOpening(snapshot,allocation,fixed);
    const gain=count(allocation)-count(first);
    const title=path?'Make room for '+esc(passes[path.steps.at(-1).pass]):count(allocation)===passes.length?'Everyone fits':'No further switch works';
-   const explanation=path?'Start with first come. Each step frees an option for the next person. Try protecting any volunteer’s current assignment.':
+   const explanation=path?(current?'Start with the assignments you marked. ':'Start with first come. ')+(path.steps.length===1?'A free option already fits this pass. No one needs to move.':'Each step frees an option for the next person. Try protecting any volunteer’s current assignment.'):
     count(allocation)<count(best)?'Someone who would need to move is staying put. Reset the exercise to consider their options again.':
     'This draft reaches maximum participation for the current capacity. The separate group plan below also minimizes the total rank.';
    const steps=path?path.steps.map(({pass,from,to},i)=>`<div class="transferStep">
@@ -36,6 +42,7 @@ function transferPanel(snapshot){
    host.innerHTML=`<div class="spread"><div class="eyebrow">Voluntary switches · Private draft</div>
     <span class="tag pick">${count(allocation)} / ${passes.length} fit${gain?' · +'+gain:''}</span></div>
     <h2>${title}</h2><p>${explanation}</p>
+    ${pinned.length?'<p>Fixed in all plans · '+esc(pinned.map(i=>passes[i]).join(', '))+'</p>':''}
     ${fixed.length?'<p>Protected passes · '+esc(fixed.map(i=>passes[i]).join(', '))+'</p>':''}
     <div class="transferList">${steps}</div>
     <p>Use this as a discussion plan. Each person must agree before any real move. No reservations change here.</p>
@@ -68,7 +75,8 @@ function render(csv,change=null,reset=false){
     'The available choices for '+labels(blocked,passes)+(b.people.length>8?' and '+(b.people.length-8)+' others':'')+' are limited to '+labels(b.options,names)+'. Even after all possible switches, at least '+plural(b.missing,'pass')+' must wait.':
     'No sessions work for '+labels(blocked,passes)+(b.people.length>8?' and others':'')+'. Ask for another acceptable time before adding capacity.'):
     'Every pass has a seat it can use. '+top+' of '+passes.length+' got a first choice. Check the proposed switches below before sharing.';
- const metrics=[['First come',initial],['Group plan',n],['Waiting',passes.length-n]];
+ const origin=plan.current?'Current':'First come';
+ const metrics=[[origin,initial],['Group plan',n],['Waiting',passes.length-n]];
  $('planOutput').innerHTML=`
  <div class="scores">${metrics.map(([key,value],i)=>'<div class="score score'+i+'"><span>'+key+'</span><b>'+value+'<small> / '+passes.length+'</small></b></div>').join('')}</div>
  <div id="shortage" class="${problem?'issue':'ready'}">
@@ -79,7 +87,8 @@ function render(csv,change=null,reset=false){
  <div class="scheduleChanges spread"><span>${change?esc(change)+' · '+(shift>0?'+':'')+shift+' served':total(capacities)+' seats across '+plural(names.length,'session')}</span><button id="planUndo" class="quiet" ${history.length?'':'disabled'}>${icon('reset',14)} Undo</button></div>
  <div class="eventRows">${names.map((name,j)=>{
    const used=best.filter(s=>s===j).length;
-   return '<div class="eventRow"><b>'+esc(name)+'</b><span class="fill"><i style="width:'+(100*used/(capacities[j]||1))+'%"></i></span><span>'+used+' / '+capacities[j]+'</span><button class="round" data-minus="'+j+'" aria-label="Remove a seat from '+esc(name)+'" '+(capacities[j]?'':'disabled')+'>−</button><button class="round" data-plus="'+j+'" aria-label="Add a seat to '+esc(name)+'" '+(isFull?'disabled':'')+'>+</button></div>';
+   const occupied=plan.current?.filter(s=>s===j).length??0;
+   return '<div class="eventRow"><b>'+esc(name)+'</b><span class="fill"><i style="width:'+(100*used/(capacities[j]||1))+'%"></i></span><span>'+used+' / '+capacities[j]+'</span><button class="round" data-minus="'+j+'" aria-label="Remove a seat from '+esc(name)+'" '+(capacities[j]>occupied?'':'disabled')+'>−</button><button class="round" data-plus="'+j+'" aria-label="Add a seat to '+esc(name)+'" '+(isFull?'disabled':'')+'>+</button></div>';
  }).join('')}</div>`;
  function adjust(j,delta){
    const copy=capacities.slice();copy[j]+=delta;
@@ -98,7 +107,7 @@ function render(csv,change=null,reset=false){
  const changed=previous?best.filter((v,i)=>v!==previous.best[i]).length:0;
  $('matched').innerHTML='<div class="spread"><h2>Optimized assignments</h2><span class="tag standard">'+(n-count(baseline.best)>0?'+':'')+(n-count(baseline.best))+' vs original group plan</span></div>'+
     '<p class="muted">'+(previous?plural(changed,'assignment')+' changed. ':'')+'Suggestions only. No holds are created.</p>'+
-    '<div class="matches"><table><thead><tr><th>Pass</th><th>First come</th><th>Group plan</th><th>Rank</th></tr></thead><tbody>'+
+    '<div class="matches"><table><thead><tr><th>Pass</th><th>'+origin+'</th><th>Group plan</th><th>Rank</th></tr></thead><tbody>'+
     passes.map((p,i)=>'<tr class="'+(previous&&best[i]!==previous.best[i]?'moved':'')+'"><td>'+esc(p)+'</td><td>'+session(first[i])+'</td><td><b>'+session(best[i])+'</b></td><td>'+(best[i]>=0?ranks[i][best[i]]:'—')+'</td></tr>').join('')+'</tbody></table></div>';
 }
 export function planner(){
@@ -112,6 +121,10 @@ export function planner(){
    <div class="panel editor">
     <div class="spread"><h2>Resource data</h2><button class="quiet" id="useSample">Reset sample</button></div>
     <p>Use ranks from 1 (best) to 99. Leave a cell empty if that choice cannot work. Ties are allowed.</p>
+    <details class="existingHelp"><summary>Already assigned some resources?</summary>
+      <p>Mark the current choice with a star, like <b>1*</b>. Use <b>2!</b> to keep someone on their second choice in every plan. Mark one choice per holder and leave waiting passes unmarked.</p>
+      <button class="neutral" id="useExisting">Load an example with existing holds</button>
+    </details>
     <label for="seatData">Paste CSV or edit the sample</label>
     <textarea id="seatData" spellcheck="false" autocapitalize="off" autocomplete="off" rows="10"></textarea>
     <p hidden class="bad" role="alert" id="inputError"></p>
@@ -130,7 +143,8 @@ export function planner(){
     <p>Use the planner to check shortages and ranked choices. The simulation cannot tell us whether actual attendance improves. <a href="https://github.com/poshithNandyala/OneSeat/blob/main/research/README.md" target="_blank" rel="noreferrer">Inspect the method and the full results ↗</a></p>
   </details>
   <details class="explain"><summary>What the planner optimizes and where it stops</summary>
-    <p>First come takes the highest available preference in row order. The group plan maximizes attendance, then minimizes the sum of ranks. To explain a shortage we follow all eligible alternatives and their occupants, starting at the waiting passes. If these passes outnumber their reachable seats, rearranging them alone cannot fit everyone.</p>
+    <p>Without markers, first come takes the highest available preference in row order. With markers, the comparison starts from your current assignments. All holders keep a place. An exclamation mark fixes the exact choice in both plans. Use a star for a possible volunteer. Anyone who would move must agree.</p>
+    <p>The group plan maximizes attendance, then minimizes the sum of ranks. To explain a shortage we follow eligible alternatives and their occupants, starting at the waiting passes. If these passes outnumber their reachable seats, rearranging them alone cannot fit everyone.</p>
     <p>This is a single round of up to 200 passes, 200 seats and 40 session types. It does not account for multi-step jobs or prioritize based on need. Review ties with your organizer. Use short anonymous labels without commas. Zero and blank ranks mean unavailable. Reloading or closing this tab clears custom data.</p>
   </details>`;
  const error=msg=>{$('inputError').textContent=msg;$('inputError').hidden=false};
@@ -148,6 +162,7 @@ export function planner(){
    try{$('seatData').value=await f.text();dirty();$('runPlan').click()}catch{error('Could not read this file.')}
  };
  $('useSample').onclick=()=>render(sample,null,true);
+ $('useExisting').onclick=()=>{render(existing,null,true);$('transfer').scrollIntoView({block:'center'})};
  $('getExample').onclick=()=>download(sample,'oneseat-sample.csv');
  $('savePlan').onclick=()=>download(assignmentsCSV(plan),'oneseat-assignments.csv');
  render(sample,null,true);

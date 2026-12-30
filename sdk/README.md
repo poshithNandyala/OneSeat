@@ -33,6 +33,8 @@ console.log(path.steps); // P2 to C, P1 to B, P3 to A
 console.log(findOpening(plan, plan.first, [0])); // null when P1 stays in A
 ```
 
+If an organizer has already assigned some resources, use `1*` for a current first choice that could change with consent and `2!` for a fixed second choice. The rank can be any integer from 1 to 99. At most one marker is allowed per row. When a marker occurs anywhere in the file, `first` becomes the supplied assignment, unmarked passes start waiting, and `fixed` contains protected row indices. The optimized plan keeps all current holders served and respects fixed choices. Additional protected indices in `findOpening` apply to that draft only. Without markers the baseline is first come.
+
 ## Where a hold happens
 
 A plan is advisory. The sample service in the source uses PostgreSQL, an event room lock and two unique indexes. Use the same event session for the requests below. Send `X-OneSeat: desk` and `X-OneSeat-Program` set to `repairs`, `equipment`, `workshops` or `poster` on each call. Mutations are same-origin JSON requests from the desk only.
