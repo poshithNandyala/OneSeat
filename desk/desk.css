@@ -1,6 +1,5 @@
 main.shell{padding-top:30px;min-height:65vh}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .hero{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;min-height:305px;padding:34px 4% 32px;border-radius:25px;background:#e1f2e7}
-.machine{position:absolute;height:104%;right:1%;top:-1%;width:46%;object-fit:contain;z-index:-1}
 .hero-copy{width:56%}.hero h1{margin:11px 0 7px;color:#12362e}.hero p{font-size:16px;color:#3b6056;line-height:1.55}
 .hero #agentForm{margin:23px 0 17px;max-width:585px}
 #settingsRow,.location,.tag,.sectionTitle,#status,.strip a,.holdRow b,.mapping,.check,.track,.track div,.picker button,.receipt,.metrics{display:flex;align-items:center}
@@ -62,12 +61,12 @@ main.shell{padding-top:30px;min-height:65vh}.sr{position:absolute;width:1px;heig
 .links,.panel .flex{gap:15px;margin-top:18px}.panel .flex{gap:7px}
 pre{overflow:auto;background:var(--ink);color:#dfffd8;border-radius:12px;padding:16px;line-height:1.65}
 @media(max-width:1050px){
- .hero-copy{width:60%}.machine{width:42%;right:0}.hero{padding:28px 3.5%;min-height:276px}
+ .hero-copy{width:60%}.hero{padding:28px 3.5%;min-height:276px}
  #settingsRow{gap:14px}.cards{gap:15px}.cardbody{padding:15px}.art{height:125px}
  .cardbody h3{font-size:20px}.bar{gap:26px}.metrics b{font-size:14px}.location{font-size:12px}
 }
 @media(max-width:900px){
- .machine{width:39%;right:-.5%}.hero-copy{width:65%}.hero p{font-size:14px}#logBtn span{display:none}
+ .hero-copy{width:65%}.hero p{font-size:14px}#logBtn span{display:none}
  #settingsRow{gap:12px}.cards{gap:11px}.cardbody{padding:12px}.art{height:119px}
  .cardbody h3,.price{font-size:17px}.location{font-size:11px}.metrics b{font-size:13px}
  .tag{font-size:11px;padding:5px 8px}.art .tag{left:9px;top:9px}
@@ -79,7 +78,7 @@ pre{overflow:auto;background:var(--ink);color:#dfffd8;border-radius:12px;padding
  .shophead{margin:22px 0 14px}#status{font-size:12px}.sectionTitle{gap:8px}
  .hero{padding:23px 20px;border-radius:19px;min-height:0}.hero-copy{width:100%}
  .hero .kicker{font-size:10px;letter-spacing:.08em}.hero h1{max-width:63%;font-size:clamp(32px,5.4vw,39px);line-height:1.04}
- .hero p{max-width:62%;font-size:14px;line-height:1.4}.machine{top:25px;right:-16px;width:46%;height:134px}
+ .hero p{max-width:62%;font-size:14px;line-height:1.4}
  .hero #agentForm{max-width:none;margin:18px 0 13px;gap:0}
  .hero #query{font-size:14px;padding:7px 5px}.hero #spark{margin-left:4px}.hero #spark svg{width:17px}
  .hero .primary{font-size:0;gap:0;min-height:38px;padding:10px}
@@ -91,7 +90,7 @@ pre{overflow:auto;background:var(--ink);color:#dfffd8;border-radius:12px;padding
  .block .spread{flex-wrap:wrap}.track div{flex:1 1 42%}.receipt{grid-template-columns:1fr 1fr 1fr;font-size:13px}
  .buttons{gap:7px}.op{padding:14px}.double{gap:14px}.sectionHero{margin:11px 0 20px}.sectionHero p{font-size:15px}
 }
-@media(max-width:420px){.machine{top:23px;right:-12px;height:145px}.hero{padding:20px 15px}.hero h1{max-width:55%}#settingsRow span:first-child{display:none}.tools #profile{font-size:0;gap:2px;padding:0 2px}.tools{gap:5px}.bar{padding-top:10px}.hero .kicker{font-size:9px}.sectionTitle h2{font-size:21px}.hero p{font-size:13px}.panel,.block{padding:16px}#status{font-size:11px}nav{gap:17px}.buttons{justify-content:flex-start}}
+@media(max-width:420px){.hero{padding:20px 15px}.hero h1{max-width:55%}#settingsRow span:first-child{display:none}.tools #profile{font-size:0;gap:2px;padding:0 2px}.tools{gap:5px}.bar{padding-top:10px}.hero .kicker{font-size:9px}.sectionTitle h2{font-size:21px}.hero p{font-size:13px}.panel,.block{padding:16px}#status{font-size:11px}nav{gap:17px}.buttons{justify-content:flex-start}}
 
 .explain{margin-top:16px;border:1px solid var(--line);background:white;border-radius:16px;padding:16px 22px}
 .explain summary{cursor:pointer;color:var(--green);font-weight:700}

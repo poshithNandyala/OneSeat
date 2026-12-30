@@ -64,11 +64,12 @@ export function initAgent(hooks={}){
         info.requestText!=='Read the public A0 price and ready time.'){
         audit('Stopped an unapproved destination or request.');return 'decline';
       }
-      seen.add(p.id);
+      seen.add(p.id);hooks.progress?.(p.id,'asking');
       const yes=await confirmBox('Partner permission · Read only','Ask '+p.brand+'?',
         '<p>Load this shop’s agent in your browser and read its public poster offer. No reservation will be made.</p><div class="tint"><b>'+esc(p.origin)+'</b><p>'+esc(info.requestText)+'</p></div>',
         'Allow once','Decline');
       audit(p.brand+(yes?' · allowed once':' · declined'));
+      hooks.progress?.(p.id,yes?'reading':'skipped');
       if(!yes||!active)return 'decline';
       allowed.add(p.id);status('Reading '+p.brand+'…');return 'allow';
     };
@@ -97,7 +98,7 @@ export function initAgent(hooks={}){
           const p=Object.values(sites).slice(1).find(s=>receipt.action===s.url+'#'+s.read);
           if(p&&allowed.has(p.id)){
             const verified=verifyQuote(p.id,receipt.result);
-            if(verified){collected[p.id]=verified;audit(p.brand+' · verified catalog v'+verified.revision)}
+            if(verified){collected[p.id]=verified;hooks.progress?.(p.id,'verified');audit(p.brand+' · verified catalog v'+verified.revision)}
             else audit('Rejected a mismatched catalog for '+p.brand);
           }else audit('Read · '+receipt.action.split('#').at(-1));
         }

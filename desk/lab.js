@@ -35,9 +35,9 @@ export function lab(ctx){
    'The service returned the original receipt. The status read created no new hold.';
  lab.innerHTML=`
  <div class="sectionHero"><div class="kicker"><i></i> Sample event / Organizer</div>
- <h1>Coordination lab</h1><p>Three poster passes. Three shops. Who can reach the hall on time?</p></div>
+ <h1>Coordination lab</h1><p>Compare two ways to assign three shops, then test what happens when a hold succeeds but its reply disappears.</p></div>
  <div class="double">${panel(first,'First come, first served',false)}${panel(best,'OneSeat plan',true)}</div>
- <div class="strip spread"><div><b>${variant?'The group plan fits more people.':'Both plans fit the same number.'}</b><p>${esc(view.holds.length?'Current holds stay fixed. Both plans compare the remaining options.':comparison(view.plan,'asha'))}</p></div><a href="#desk">Print desk ${icon('right',16)}</a></div>
+ <div class="strip spread"><div><b>${variant?'The group plan fits more people.':'Both plans fit the same number.'}</b><p>${esc(view.holds.length?'Current holds stay fixed. Both plans compare the remaining options.':comparison(view.plan,'asha'))}</p></div><a href="#desk">Agent demo ${icon('right',16)}</a></div>
  ${timetable(view)}
  <section class="block"><div class="spread"><div><h2>Shop availability</h2><p class="muted">With the original passes, an 11-minute delay at South puts even the quickest route one minute past the cutoff.</p></div><span class="tag standard">Operator view</span></div>
  <div class="ops">${view.slots.map(s=>`<button class="op" data-slot="${s.id}"><span>${shop(s.id)}<small>${s.withdrawn?'Withdrawn':clock(s.terms.ready+s.terms.delay)+' pickup'} · v${s.version}</small></span>${icon('edit',16)}</button>`).join('')}</div>

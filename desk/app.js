@@ -8,9 +8,10 @@ import {storefront} from './art.js';
 import {lab,clearLab} from './lab.js';
 import {planner} from './planner.js';
 import {developer} from './kit.js';
+import {initOverview} from './overview.js';
 import {readChanges} from './request.js';
 let view,who='asha',quotes={},seen={},calculation=null,inTurn=false,turnPass,working=false,offset=0;
-let screen='desk',refreshId=0;
+let screen='overview',refreshId=0;
 const current=()=>view.passes.find(p=>p.id===who);
 const active=()=>view.holds.find(h=>h.pass===who);
 const option=(p,id,plan=view.plan)=>plan.choices.find(x=>x.id===p).options.find(o=>o.id===id);
@@ -32,7 +33,7 @@ async function start(){
    const room=await api('session');
    if(room.kind==='poster')apply(room);
    else{remember(null);apply(await api('rooms',{kind:'poster'}))}
-   $('loading').hidden=true;draw();
+   $('loading').hidden=true;draw();showPanel();
   }catch(e){
    $('loading').innerHTML='The event service has not responded yet. <button class="neutral" id="retry">Try again</button>';
    $('retry').onclick=()=>{$('loading').textContent='Opening the event…';start()};
@@ -84,9 +85,32 @@ source.evaluate_options=async()=>{
  calculation=await api('proposals',{checked:ids});
  return {summary:ids.length?comparison(calculation,turnPass):'No partner offer was verified.',checked:ids};
 };
+function network(){
+  // The map changes only in response to consent and verified tool events.
+  $('demoMap').innerHTML=`<div class="sourceNode"><img src="./mark.svg" alt=""><span>Your browser</span></div>
+   <svg viewBox="0 0 170 216" aria-hidden="true" preserveAspectRatio="none">${shops.map(({id},i)=>`<path id="edge-${id}" d="M0 108C90 108 80 ${36+i*72} 170 ${36+i*72}" pathLength="100"/>`).join('')}</svg>
+   <div id="websites" aria-live="polite">${shops.map(({id,name})=>`<div class="peer" id="peer-${id}"><i>${name[0]}</i><div>${name}<small>Not checked</small></div></div>`).join('')}</div>`;
+}
+function progress(id,state){
+  const node=$('peer-'+id);
+  if(!node)return;
+  node.dataset.state=state;
+  $('edge-'+id).dataset.state=state;
+  node.querySelector('small').textContent=({asking:'Permission?',reading:'Reading…',verified:'Verified',skipped:'Declined',idle:'Not checked',unknown:'Unverified'})[state];
+  node.querySelector('i').textContent=state==='verified'?'✓':shop(id)[0];
+}
+function endMap(){
+ for(const {id} of shops){
+   const state=$('peer-'+id).dataset.state;
+   if(verified(id))progress(id,'verified');
+   else if(state!=='skipped')progress(id,state==='asking'||state==='reading'?'unknown':'idle');
+ }
+}
 const run=initAgent({
+ progress,
  before:async question=>{
-    if(!view||working||pending())return {message:'Wait for the current request or check its receipt first.'};
+    if(!view)return {message:'The demo service is starting. You can try the interactive example while you wait.'};
+    if(working||pending())return {message:'Wait for the current request or check its receipt first.'};
     const p=current(),{error,values}=readChanges(question,p.constraints);
     if(error)return {message:error};
     if(!values)return {question};
@@ -112,7 +136,7 @@ const run=initAgent({
     const plan=await api('proposals',{checked:ids});
     return (ids.length<3?'Partial check using '+list(ids)+'. ':'')+comparison(plan,turnPass);
  },
- done:()=>{inTurn=false;draw()}
+ done:()=>{inTurn=false;endMap();draw()}
 });
 async function review(id,releasing=false){
  if(working||inTurn||pending())return;
@@ -188,18 +212,47 @@ function draw(){
  $('labTeaser').innerHTML='<div class="spread strip"><div class="flex">'+icon('family',23)+'<b>'+count(plan.best)+' of 3 can make it</b><span>See how the group pick works.</span></div><a href="#lab">Compare plans '+icon('right',16)+'</a></div>';
  if(screen==='lab')lab({view,apply,reload,choose,comparison,editRequest,review});
 }
+const screens={overview:'Coordination for AI agents',desk:'Browser agent demo',lab:'Coordination lab',plan:'Event planner',kit:'Developer kit'};
+let requestedPanel;
+function showPanel(){
+ if(!requestedPanel)return;
+ const panel=document.querySelector(requestedPanel);
+ if(!panel)return;
+ requestedPanel=null;
+ panel.scrollIntoView({block:panel.id==='playground'?'start':'center'});
+}
 function route(){
- screen=['lab','plan','kit'].includes(location.hash.slice(1))?location.hash.slice(1):'desk';
- for(const id of ['desk','lab','plan','kit']){
+ const [target,detail]=location.hash.slice(1).split('/');
+ if(target==='main')return;
+ requestedPanel=({'lab/recovery':'.fault','kit/benchmark':'#benchRun','overview/play':'#playground'})[target+'/'+detail];
+ screen=Object.hasOwn(screens,target)?target:'overview';
+ const home=screen==='overview';
+ document.body.dataset.screen=screen;
+ document.title='OneSeat — '+screens[screen];
+ for(const id of Object.keys(screens)){
    $(id).hidden=id!==screen;
    const link=document.querySelector('nav a[href="#'+id+'"]');
    if(id===screen)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
  }
+ // Share a single agent session, transcript and consent flow between the
+ // homepage and the full demo, even when navigating during a turn.
+ $('landingTools').hidden=!home;
+ $('appTools').hidden=false;
+ if(home){
+   $('quickTools').append($('appTools'));
+   $('tryForm').append($('agentForm'),$('loading'));
+   $('quickReply').append($('agentReply'));
+ }else{
+   document.querySelector('header .bar').append($('appTools'));
+   $('settingsRow').before($('agentForm'));
+   $('notice').before($('agentReply'));
+   if(screen==='desk')$('agentReply').before($('loading'));else $('main').append($('loading'));
+ }
  $('profile').hidden=screen==='kit'||screen==='plan';
  if(screen==='kit')developer();
  if(screen==='plan')planner();
- if(!view)$('loading').hidden=screen==='kit'||screen==='plan';
- draw();window.scrollTo(0,0);
+ if(!view){$('loading').hidden=screen==='kit'||screen==='plan';$('send').disabled=true}
+ draw();window.scrollTo(0,0);showPanel();
 }
 $('profile').onclick=profilePick;$('spark').innerHTML=icon('spark',21);
 $('logBtn').innerHTML=icon('activity',19)+'<span>Agent log</span>';$('settingsBtn').innerHTML=icon('sliders',19);
@@ -208,11 +261,12 @@ $('reset').innerHTML=icon('reset',15)+' Reset room';
 $('reset').onclick=call(async()=>{
  if(inTurn||working)return;
  if(!await confirmBox('New sample','Start a fresh room?','<p>New demo data will replace this room in your browser. Current sample holds will expire automatically. No real reservations are affected.</p>','Reset room'))return;
- const v=await api('rooms',{kind:'poster'});who='asha';quotes={};remember(null);clearLab();
+ const v=await api('rooms',{kind:'poster'});who='asha';quotes={};remember(null);clearLab();for(const {id} of shops)progress(id,'idle');
  $('answer').hidden=true;$('query').value='';apply(v);audit('New room started.');notify('Fresh sample room ready.');
 });
+document.querySelector('.skip').onclick=e=>{e.preventDefault();$('main').focus()};
 window.addEventListener('hashchange',route);
 window.addEventListener('focus',()=>{if(screen!=='plan'&&view&&!inTurn&&!working&&!document.querySelector('dialog'))reload().catch(()=>{})});
 setInterval(timer,1000);
-route();start();
+network();initOverview();route();start();
 

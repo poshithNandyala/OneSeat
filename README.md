@@ -1,17 +1,29 @@
 # OneSeat
 
-[**Open the website**](https://oneseat-poshith.vercel.app/) · [Compare plans](https://oneseat-poshith.vercel.app/#lab) · [Plan your event](https://oneseat-poshith.vercel.app/#plan) · [Developer kit](https://oneseat-poshith.vercel.app/#kit)
+[**Open the website**](https://oneseat-poshith.vercel.app/) · [Interactive comparison](https://oneseat-poshith.vercel.app/#overview/play) · [Browser agents](https://oneseat-poshith.vercel.app/#desk) · [Recovery test](https://oneseat-poshith.vercel.app/#lab/recovery) · [Plan your event](https://oneseat-poshith.vercel.app/#plan) · [Developer kit](https://oneseat-poshith.vercel.app/#kit)
 
 [![Verify OneSeat](https://github.com/poshithNandyala/OneSeat/actions/workflows/verify.yml/badge.svg)](https://github.com/poshithNandyala/OneSeat/actions/workflows/verify.yml)
 
 
-**An agent can compare three offers. Should it be able to block three people’s places?**
+**Many agents. One hold.**
 
-OneSeat coordinates limited capacity inside a participating program. It helps people compare offers, suggests who could use each slot and enforces one active hold per issued pass. Each slot can belong to only one pass at a time. The first experience is a campus print desk called LastPrint. The developer kit applies the same planner to workshop seats.
+Three agents can hold three appointments for someone who needs just one. OneSeat lets them compare across participating sites while a shared service limits each issued pass to one active hold. It also checks whether a small change in someone’s plan would let another person get a spot.
 
-![OneSeat print desk](evidence/desk.png)
+![OneSeat overview](evidence/overview.png)
 
-## Try it in a minute
+## See the difference
+
+In [the interactive example](https://oneseat-poshith.vercel.app/#overview/play), Asha can use any repair appointment. Noor needs the earliest time and Ravi can only use the middle one. Try each rule. Letting Asha’s agents claim everything leaves two people waiting. Limiting everyone to one hold helps, but first come can still leave Noor out. Giving Asha the later time works for all three.
+
+Choose **Change availability** and remove Asha’s last option. Now no plan can serve all three. Switch to equipment or workshops to try different constraints. These examples run the [batch planner](sdk/event.js) in your browser with a simulated baseline. They never reserve anything.
+
+![Three people served by the proposed group plan](evidence/coordination.png)
+
+## Try the working agent network
+
+The campus print example uses four published websites with a shared inventory service. Open the [agent demo](https://oneseat-poshith.vercel.app/#desk), select **Check shops** and grant or decline each request. The network diagram follows the actual permissions and verified offers.
+
+![Browser agent demo](evidence/desk.png)
 
 1. Open the [coordination lab](https://oneseat-poshith.vercel.app/#lab). Three presenters can make the session if Asha arrives five minutes later. Delay South by eleven minutes and the third route disappears. Restore it.
 2. In the same lab, prepare two requests for one pass. Approve the first, lose its reply and try the second. The second fails even with a different operation ID. Recover the first receipt.
@@ -49,7 +61,8 @@ On PowerShell with a restricted script policy, use npm.cmd. The launcher prints 
 
 | Site | What to try |
 | --- | --- |
-| [Print desk](http://127.0.0.1:4360/) | Choose **Check shops**. Allow each read. Examine the real tool receipts in **Agent log**. |
+| [Overview](http://127.0.0.1:4360/) | Change availabilities in three scenarios and compare who gets a spot. |
+| [Agent demo](http://127.0.0.1:4360/#desk) | Choose **Check shops**. Allow each read. Examine the real tool receipts in **Agent log**. |
 | [Coordination lab](http://127.0.0.1:4360/#lab) | Expand the explanation. Delay South by 11 minutes. Restore South, then try the lost reply test on a fresh room. |
 | [Developer kit](http://127.0.0.1:4360/#kit) | Change lab availability. Run the 512-pattern comparison. Download code, matching data and the interface guide. |
 | [North Press](http://localhost:4361/) · [Central Print](http://[::1]:4362/) · [South Studio](http://localhost:4363/) | Each site publishes its own network and a read-only bridge. Ask a shop for its terms. |
@@ -89,7 +102,7 @@ npm run test:conformance
 ```
 
 - Unit and integration tests use a separate PostgreSQL instance. They include 100 two-request races for the same pass, 100 two-request races for the same unit, expiration, replay, stale versions, room separation and a second resource type.
-- Browser tests use Chrome or Chromium. Set CHROME to its executable path if necessary. They block external calls, check the origins visited before permission, simulate a provider, trigger the actual dropped HTTP reply, test a refresh mid-recovery and cover widths from 320 to 1280 pixels. To regenerate screenshots and the downloadable data, use `npm run test:browser -- --evidence`.
+- Browser tests use Chrome or Chromium. Set CHROME to its executable path if necessary. They block external calls, check the origins visited before permission, simulate a provider, trigger the actual dropped HTTP reply, test a refresh mid-recovery and check the three interactive scenarios, reduced motion, custom availability and viewport widths from 320 to 1360 pixels. To regenerate screenshots and the downloadable data, use `npm run test:browser -- --evidence`.
 - For conformance, point AGENTIC_WEB_DIR at a checkout of [Cognizant’s repository](https://github.com/cognizant-ai-labs/agentic-web) containing conformance/check_site.mjs. The script runs the official scripted browser checker and partner checks. It writes local reports under test-output. Local HTTP and the loopback demo router produce warnings. A public HTTPS check with real inference remains necessary before submission.
 - [Synthetic benchmark](sdk/benchmark.js) enumerates nine independent yes/no decisions for a three-by-three matrix. Bit 3p+s permits presenter p to use shop s in the listed order. Walking and pickup preferences stay fixed. A separate assignment enumeration computes maximum attendance. Of 512 patterns, first come reaches it in 417, fewest-options-first in 497, and the exact solver in 512. These counts have no assumed real-world frequency. [Download the rows](evidence/oneseat-patterns.csv).
 

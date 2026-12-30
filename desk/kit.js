@@ -7,7 +7,7 @@ export function developer(){
  const data=workshop.seed();
  $('kit').innerHTML=`
   <div class="sectionHero"><div class="kicker"><i></i> OneSeat / Developer kit</div>
-    <h1>One pass, one hold.</h1>
+    <h1>Connect your own sites.</h1>
     <p>Let people compare many offers without blocking more than one slot in a shared program.</p></div>
   <div class="double">
    <article class="panel"><div class="eyebrow">01 / Connect a provider</div><h2>Publish your offers</h2>

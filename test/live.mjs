@@ -24,7 +24,7 @@ try{
    if(r.url().endsWith('/chat/completions')&&r.postDataJSON().messages.at(-1)?.name==='website_read_offer')reads++;
  });
  p.setDefaultTimeout(175000);
- await p.goto('http://127.0.0.1:4360/');await p.waitForSelector('#edit');
+ await p.goto('http://127.0.0.1:4360/#desk');await p.waitForSelector('#edit');
  await p.click('#settingsBtn');await p.click('#useLlama');
  await p.addLocatorHandler(p.locator('dialog[open]').filter({hasText:'Allow once'}),async d=>{grants++;await d.locator('#accept').click()});
  const runs=[];

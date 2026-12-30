@@ -52,8 +52,43 @@ try{
     if(ok){permitted.add(s.origin);await yes()}else await no();
   };
   const done=()=>p.waitForSelector('#agentForm:not([aria-busy])');
-  const sample=async()=>{await p.goto(sites.desk.origin+'/');await p.waitForSelector('[data-id=south]')};
-  await sample();await shot('desk');
+  await p.goto(sites.desk.origin+'/');
+  await p.waitForSelector('#overview .system-art');
+  await p.evaluate(()=>document.fonts.ready);
+  await p.screenshot({path:out+'/overview.png',animations:'disabled'});
+  await p.click('#motion');
+  assert(await p.locator('body.still').count());
+  await p.click('#motion');
+  await p.emulateMedia({reducedMotion:'reduce'});
+  await p.waitForSelector('#motion',{state:'hidden'});
+  assert.equal(await p.locator('.wafer2').evaluate(el=>getComputedStyle(el).animationName),'none');
+  await p.click('#explore');
+  for(const domain of [0,1,2]){
+    await p.click('[data-domain="'+domain+'"]');
+    for(const stage of [0,1,2]){
+      await p.click('[data-stage="'+stage+'"]');
+      assert.equal(await text('#served b'),String(stage+1));
+    }
+  }
+  await p.click('[data-domain="0"]');
+  await p.locator('#playground').screenshot({path:out+'/coordination.png',animations:'disabled'});
+  await p.click('#availability');await p.uncheck('#pair02');
+  await p.click('#saveChoices');await wait('#consequence','1 must wait');
+  assert.equal(await text('#served b'),'2');
+  await p.click('#availability');await p.click('#restoreChoices');
+  await p.click('#nextStage');assert.equal(await text('#served b'),'2');
+  await p.click('#nextStage');assert.equal(await text('#served b'),'3');
+  await p.click('a[href="#lab/recovery"]');await p.waitForSelector('#testStep');
+  await goto('overview');await p.click('a[href="#kit/benchmark"]');await p.waitForSelector('#benchRun');
+  await goto('overview');
+  await p.emulateMedia({reducedMotion:'no-preference'});
+  await p.waitForSelector('#tryForm #send:enabled');
+  await p.fill('#query','Check my hold status.');await p.click('#send');await done();
+  await wait('#quickReply','No active hold');
+  await goto('desk');await wait('#answer','No active hold');
+  await p.fill('#query','');await p.reload();await p.waitForSelector('[data-id=south]');
+  await shot('desk');
+  console.log('PASS Interactive overview, adjustable constraints, reduced motion and shared browser agent session');
   await goto('lab');await shot('lab');
   assert.deepEqual(await p.locator('.count').allTextContents(),['2 / 3','3 / 3']);
   await p.click('.explain summary');assert.equal(await p.locator('.explain td.chosen').count(),3);
@@ -64,10 +99,12 @@ try{
   await consent('north');await consent('central');await consent('south',false);await done();
   assert.match(await text('#answer'),/Partial check.+2 of 3/);
   assert(!permitted.has(sites.south.origin));
+  assert.deepEqual(await p.locator('.peer small').allTextContents(),['Verified','Verified','Declined']);
   await p.click('#send');for(const id of ['north','central','south'])await consent(id);
   await done();
   assert.match(await text('#answer'),/5 minutes later.+Noor.+3 of 3/);
   assert.deepEqual(deniedBefore,[]);
+  assert.equal(await p.locator('.peer[data-state="verified"]').count(),3);
   assert.equal(reads.filter(n=>n==='website_read_offer').length,5);
   assert(reads.includes('website_evaluate_options'));
   await p.click('#logBtn');await wait('.log','South Studio · verified catalog');await p.keyboard.press('Escape');
@@ -143,10 +180,19 @@ try{
   console.log('PASS CSV import, capacity change, undo, export, invalid cells and no off-page requests');
   for(const width of [320,390,768,1024,1280]){
     await p.setViewportSize({width,height:830});
-    for(const route of ['desk','lab','plan','kit']){
+    for(const route of ['overview','desk','lab','plan','kit']){
       await goto(route);
       assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),route+' overflow at '+width);
-      if(route==='desk'&&width===390)await shot('phone');
+      if(route==='desk'){
+        assert(await p.locator('#peer-south').evaluate(el=>el.getBoundingClientRect().right<=el.closest('.hero').getBoundingClientRect().right),'Network clipped at '+width);
+        if(width===390)await shot('phone');
+      }
+      if(route==='overview'){
+        if(width===390)await p.screenshot({path:out+'/overview-phone.png',animations:'disabled'});
+        for(const sel of ['.pitch','.domainSwitch','.board','#graph','#tryForm','.questions']){
+          assert(await p.locator(sel).evaluate(el=>el.scrollWidth<=el.clientWidth+1),sel+' clipped at '+width);
+        }
+      }
     }
   }
   for(const s of Object.values(sites).slice(1)){
