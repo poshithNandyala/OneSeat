@@ -1,0 +1,59 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {planSchedule,assignmentsCSV,scheduleCSV} from '../sdk/event.js';
+const fixture=(ranks,capacities)=>scheduleCSV({ranks,capacities,names:capacities.map((_,j)=>'S'+j),passes:ranks.map((_,p)=>'P'+p)});
+function independent(ranks,capacity){
+ const free=[...capacity];let served=-1,rank=Infinity;
+ function visit(i,total,cost){
+   if(i===ranks.length){
+     if(total>served||(total===served&&cost<rank)){served=total;rank=cost}
+     return;
+   }
+   visit(i+1,total,cost);
+   for(const [j,r] of ranks[i].entries()){
+     if(!r||!free[j])continue;
+     free[j]--;visit(i+1,total+1,cost+r);free[j]++;
+   }
+ }
+ visit(0,0,0);return [served,rank];
+}
+function verify(ranks,capacities){
+ const s=planSchedule(fixture(ranks,capacities)),used=capacities.map(()=>0);
+ let cost=0;
+ for(const [i,j] of s.best.entries()){
+   if(j<0)continue;
+   assert(ranks[i][j]>0);
+   used[j]++;assert(used[j]<=capacities[j]);
+   cost+=ranks[i][j];
+ }
+ assert.deepEqual([s.best.length-s.waiting.length,cost],independent(ranks,capacities));
+ const w=s.shortfall;
+ assert.equal(w.missing,s.waiting.length);
+ assert.equal(w.people.length-w.slots,s.waiting.length);
+ for(const p of w.people)ranks[p].forEach((r,j)=>{if(r)assert(w.options.includes(j))});
+ for(const j of w.options)assert.equal(used[j],capacities[j]);
+ if(w.options.length){
+   const next=capacities.slice();next[w.options[0]]++;
+   const revised=planSchedule(fixture(ranks,next));
+   assert.equal(revised.waiting.length,s.waiting.length-1);
+ }
+}
+test('batch assignment matches exhaustive optimum on all 512 matrices and 600 ranked groups',()=>{
+ for(let k=0;k<512;k++)verify(Array.from({length:3},(_,i)=>[0,1,2].map(j=>k&(1<<(i*3+j))?1+i+j:0)),[1,1,1]);
+ let s=113;
+ const rand=n=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return Math.floor(s*n/4294967296)};
+ for(let i=0;i<600;i++){
+   const capacities=Array.from({length:1+rand(4)},()=>rand(4));
+   verify(Array.from({length:1+rand(6)},()=>capacities.map(()=>rand(3)?1+rand(99):0)),capacities);
+ }
+});
+test('200-pass event handles full capacity, empty rows, deterministic ties and export',()=>{
+ const ranks=Array.from({length:200},(_,i)=>[1,i<90?2:0]);
+ const s=planSchedule(fixture(ranks,[110,90]));assert.equal(s.waiting.length,0);
+ assert.equal(assignmentsCSV(s).split('\n').length,201);
+ assert.deepEqual(planSchedule(scheduleCSV(s)),s);
+ verify([[0,0],[0,0]],[2,2]);
+});
+test('reject invalid, ambiguous and formula-like data',()=>{
+ for(const data of ['Pass,A\nCapacity,201\nA,2','Pass,A\nCapacity,0\n=X,1','Pass,B\nCapacity,1\nP,1\np,2','Pass,A,A\nCapacity,2,1\nP,1,2','Pass,A\nCapacity,1\nP,-1','Pass,A\nCapacity,1\nP'])assert.throws(()=>planSchedule(data));
+});

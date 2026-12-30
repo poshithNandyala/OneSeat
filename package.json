@@ -13,6 +13,9 @@
     "start": "node server.mjs",
     "test": "node --test --test-concurrency=1 test/*.test.mjs",
     "test:browser": "node test/browser.mjs",
+    "test:live": "node test/live.mjs",
+    "test:public": "node deploy/verify.mjs",
+    "build:public": "node deploy/stage.mjs",
     "test:conformance": "node test/conformance.mjs",
     "dev": "npm run build && node server.mjs"
   },

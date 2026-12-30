@@ -6,6 +6,7 @@ import {sites} from './config.mjs';
 import {database} from './db/connect.mjs';
 import {Refusal} from './service/ledger.mjs';
 import {api} from './service/http.mjs';
+import {localModel} from './service/local-model.mjs';
 import {demo} from './service/demo.mjs';
 
 export async function start(){
@@ -29,7 +30,7 @@ export async function start(){
         reply.header('x-content-type-options','nosniff').header('referrer-policy','no-referrer').header('cache-control','no-store');
         reply.header('content-security-policy',"frame-ancestors 'self' "+(s.id==='desk'?'':sites.desk.origin)+"; object-src 'none'; base-uri 'none'");
       });
-      if(s.id==='desk')api(app,db.pool,s);
+      if(s.id==='desk'){api(app,db.pool,s);localModel(app,s)}
       app.get('/health',async()=>{if(s.id==='desk')await db.pool.query('SELECT 1');return {site:s.id,ready:true}});
       app.post('/demo/v1/chat/completions',async(req,reply)=>{
         if(req.headers.authorization||(req.headers.origin&&req.headers.origin!==s.origin))throw new Refusal(403,'no_credentials');

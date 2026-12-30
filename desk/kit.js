@@ -15,7 +15,7 @@ export function developer(){
     <div class="flex">${Object.values(sites).map(s=>'<a class="neutral" href="'+s.origin+'/agent-manifest.json" target="_blank" rel="noopener noreferrer">'+s.brand+icon('up',15)+'</a>').join('')}</div>
    </article>
    <article class="panel"><div class="eyebrow">02 / Select eligible options</div><h2>Use the planner</h2>
-    <p>Return a cost for each acceptable pass and unit pair. A refusal removes that pair. The small-batch planner first serves as many passes as possible, then minimizes total cost.</p>
+    <p>Return a cost for each acceptable pass and unit pair. A refusal removes that pair. The small-batch planner (up to six passes) first serves as many passes as possible, then minimizes total cost.</p>
     <pre><code>import { allocate } from './sdk/index.js';
 const plan = allocate(view, adapter);
 console.log(plan.best);</code></pre>
@@ -23,7 +23,7 @@ console.log(plan.best);</code></pre>
    </article>
   </div>
   <section class="block"><div class="eyebrow">03 / Try a second domain</div><h2>Workshop seats</h2>
-   <p class="muted">A morning pass can use Lab A or Lab B. An afternoon pass is independent. Change the input to run the same planner locally. This example does not reserve seats.</p>
+   <p class="muted">A morning pass can use Lab A or Lab B. An afternoon pass is independent. Change the input to run the same planner locally. This example does not reserve seats. <a href="#plan">Try up to 200 passes in the event planner ↗</a></p>
    <div class="double"><div><label>Morning lab availability<select id="labAvailability"><option value="">Both labs available</option><option value="labA">Lab A full</option><option value="labB">Lab B full</option><option value="all">Both labs full</option></select></label></div>
    <div class="tint" id="labResult" aria-live="polite"></div></div>
    <div class="flex links"><a href="./adapters/workshop.js" download>Workshop adapter ↓</a><a href="./adapters/poster.js" download>Print adapter ↓</a><a href="./license.txt" target="_blank">License ↗</a></div>

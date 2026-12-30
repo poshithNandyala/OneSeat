@@ -13,7 +13,7 @@ const reasons={
 export const reasonText=code=>reasons[code]||'The service could not verify the outcome.';
 export async function api(path,body,method,drop=false){
  const response=await fetch('/v1/'+path,{method:method||(body?'POST':'GET'),headers:{'X-OneSeat':'desk',...(body?{'Content-Type':'application/json'}:{}),...(drop?{'X-Demo-Drop':'after-commit'}:{})},
-   body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(6000)});
+   body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(['session','rooms'].includes(path)?95000:15000)});
  const data=await response.json();
  if(!response.ok){
    const code=data.result?.reason||data.reason;

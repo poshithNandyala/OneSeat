@@ -1,0 +1,46 @@
+# What the evidence supports
+
+## How much does the matching rule change?
+
+[Researchers at UMass Amherst](https://arxiv.org/abs/2502.10592) collected student preferences for university course allocation. Their [anonymized public dataset](https://github.com/Fair-and-Explainable-Decision-Making/course-allocation-data/tree/2c1143e1b737aafeebb751f6e2f9bf3815998beb) includes weekday availability. We use it to test a narrower hypothetical question. Given a workshop repeated once each weekday, how many people could attend one session?
+
+The source file at the pinned revision contains 702 rows with Finished set to 1. The script reads only completion and the 11 weekday-availability fields for the calculation. We count a checked day as acceptable. A blank provides no evidence of availability, so the simulation treats it as unavailable. We split rows in their published order into seven groups by row index modulo seven. Each group has 100 or 101 responses and five sessions of 20 seats each. These capacity limits and groups are invented for the simulation.
+
+Each time window is a separate alternative event, so rows across time windows must never be summed as different people. All acceptable days tie. For first come, responses are taken in file order within each group. The second baseline sorts passes by number of choices using stable ties. We run all 120 weekday orders as tie-breakers for both baselines. We measure possible assignments, with no assumption that a person would attend.
+
+| Time window | People with an available day | First come range | First come mean | Fewest options mean | OneSeat |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Before 9 am | 167 | 167–167 | 167 | 167 | 167 |
+| 9–10 am | 353 | 351–353 | 352.3 | 353 | 353 |
+| 10–11 am | 581 | 575–581 | 578.48 | 581 | 581 |
+| 11 am–noon | 660 | 650–660 | 656.1 | 660 | 660 |
+| Noon–1 pm | 639 | 630–639 | 636.12 | 639 | 639 |
+| 1–2 pm | 640 | 628–640 | 636 | 640 | 640 |
+| 2–3 pm | 669 | 649–669 | 663.2 | 669 | 669 |
+| 3–4 pm | 639 | 625–639 | 634.6 | 639 | 639 |
+| 4–5 pm | 535 | 530–535 | 533.4 | 535 | 535 |
+| 5–6 pm | 328 | 327–328 | 327.6 | 328 | 328 |
+| After 6 pm | 186 | 186–186 | 186 | 186 | 186 |
+
+**The fewest-options rule tied the exact planner on attendance throughout this simulation.** In the 2–3 pm case, both placed all 669 people with an available day. First come averaged 663.2. It also reached 669 with a favorable order. The evidence supports testing simple baselines and explaining capacity. It does not measure actual no-shows, savings, willingness to switch or real extra attendees.
+
+Reproduce from the project root with `python research/survey.py` and Node 24. Python uses only its standard library. It streams availability indicators to the planner and saves only the [aggregate results](../evidence/workshop-simulation.json). The survey authors and institutions have no affiliation with OneSeat.
+
+## What we learned from existing projects
+
+| Source | Lesson we put into the project | Where to check |
+| --- | --- | --- |
+| [Cal.com slot reservation](https://cal.com/docs/api-reference/v2/slots/reserve-a-slot) and [a reported confirmation conflict](https://github.com/calcom/cal.diy/issues/29958) | Define the lifetime of temporary capacity and check conflicts again at the decision. An issue report is evidence of a failure scenario, not a claim about a current release. | [Ledger](../service/ledger.mjs) and [200 two-request races](../test/core.test.mjs) |
+| [Temporal activities](https://docs.temporal.io/activity-definition#idempotency) | Treat a lost response as an uncertain outcome. An exact retry needs a durable operation ID. A new operation for the same pass also needs a database constraint. | [Lost response lab](https://oneseat-poshith.vercel.app/#lab) |
+| [LangGraph interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts) | Pause before committing and recover by reference after an interruption. | [Browser recovery](../desk/client.js) and [public browser tests](../test/browser.mjs) |
+| [Google OR-Tools assignment examples](https://developers.google.com/optimization/assignment/assignment_example) | Separate eligibility, capacity and cost. For larger groups use a polynomial assignment algorithm and keep exhaustive search as a small reference. | [Independent JavaScript solver](../sdk/event.js) and [tests](../test/event.test.mjs) |
+
+These projects informed engineering choices. The packaged browser runtime is from [Cognizant](../kit/UPSTREAM.md). OneSeat implements its own planner, application and database logic.
+
+## Where the rule applies
+
+[MACCLab’s membership rules](https://macc.smartcatalogiq.com/en/2026-2027/macclab-member-handbook-2026-2027/reservations) include an exception to its one-machine rule for multi-step work. That matters. Passes should group alternatives that fulfill a single need. Booking a cutter and then a press can be legitimate. OneSeat models a single round of substitutes, not dependencies between jobs. [Purdue](https://ag.purdue.edu/department/biochem/resources/poster-printing.html) and [Clark](https://www.clarku.edu/information-technology-services/poster-printing/) illustrate real constraints on printing. No organizer interviews, partnerships or field pilot have been completed.
+
+## Model evaluation
+
+An initial local test of Llama 3 selected the saved-request route for a feasibility question. After we clarified the difference in its instructions, the [six-case rerun](../evidence/llama3-local.json) selected the expected route for each question with seven consented catalog reads and zero attempted writes. These are development examples reused during prompt tuning. Performance on other questions is unknown. The public guided path uses a scripted planner. The local model chooses a bounded read plan and never acquires write access. The real hosted-provider conformance check remains open.

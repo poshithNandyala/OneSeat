@@ -5,18 +5,21 @@ import {existsSync} from 'node:fs';
 import {sites} from '../config.mjs';
 
 const origins=Object.values(sites).map(s=>s.origin);
-if(origins.some(o=>!['127.0.0.1','localhost','[::1]'].includes(new URL(o).hostname)))throw Error('Use local demo origins for these tests.');
+const publicRun=process.argv.includes('--deployed');
+if(publicRun&&origins.join('|')!=="https://oneseat-poshith.vercel.app|https://oneseat-north-poshith.vercel.app|https://oneseat-central-poshith.vercel.app|https://oneseat-south-poshith.vercel.app")throw Error('Expected the four OneSeat deployments.');
+if(!publicRun&&origins.some(o=>!['127.0.0.1','localhost','[::1]'].includes(new URL(o).hostname)))throw Error('Use local demo origins for these tests.');
 const chrome=process.env.CHROME||['C:/Program Files/Google/Chrome/Application/chrome.exe','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','/usr/bin/google-chrome','/usr/bin/chromium'].find(p=>existsSync(p));
 const b=await chromium.launch({executablePath:chrome,headless:true,args:['--disable-background-networking']});
 const out=process.argv.includes('--evidence')?'evidence':'test-output';
 await mkdir(out,{recursive:true});
 try{
   const p=await b.newPage({viewport:{width:1360,height:950},serviceWorkers:'block'});
-  p.setDefaultTimeout(8000);
+  p.setDefaultTimeout(publicRun?90000:10000);
   const errors=[],reads=[],deniedBefore=[],permitted=new Set();
   const key='LOCAL_FAKE_VALUE_FOR_TESTS';
   let external=0,live=false;
   p.on('pageerror',e=>errors.push(e.message));
+  if(publicRun)p.on('response',res=>{if(res.status()>=400)console.log(res.status(),new URL(res.url()).pathname.slice(0,55))});
   // Deny off-machine traffic. For the key-routing test, stand in for the provider inside Playwright.
   await p.route('**/*',async route=>{
     const req=route.request(),u=new URL(req.url());
@@ -121,9 +124,26 @@ try{
   assert(!await p.evaluate(k=>JSON.stringify([localStorage,sessionStorage]).includes(k),key));
   await p.reload();await wait('#mode','Guided demo');await p.waitForSelector('#edit');
   console.log('PASS Workshop, developer downloads, 512-case CSV and intercepted BYOK request');
+  await goto('plan');
+  await wait('#shortage','3 passes can use just 2 seats');
+  await shot('planner');
+  const transmissions=[];
+  const capture=req=>{if(req.url().startsWith('http'))transmissions.push(req.url())};
+  p.on('request',capture);
+  await p.click('#experiment');await wait('#shortage','Everyone fits');
+  await p.click('#planUndo');await wait('#shortage','3 passes');
+  await p.setInputFiles('#pickFile',{name:'accept.csv',mimeType:'text/csv',buffer:Buffer.from('Pass,A,B\nCapacity,1,1\nPrivate-A3,1,2\nPrivate-B4,1,')});
+  await wait('#matched','Private-A3');await wait('.score1','2 / 2');
+  const [saved]=await Promise.all([p.waitForEvent('download'),p.click('#savePlan')]);
+  assert.equal(saved.suggestedFilename(),'oneseat-assignments.csv');
+  await p.fill('#seatData','Pass,X\nCapacity,2\n=bad,1');await p.click('#runPlan');await wait('#inputError','labels');
+  assert(await p.isDisabled('#savePlan'));
+  assert.deepEqual(transmissions,[]);p.off('request',capture);
+  await p.click('#useSample');
+  console.log('PASS CSV import, capacity change, undo, export, invalid cells and no off-page requests');
   for(const width of [320,390,768,1024,1280]){
     await p.setViewportSize({width,height:830});
-    for(const route of ['desk','lab','kit']){
+    for(const route of ['desk','lab','plan','kit']){
       await goto(route);
       assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),route+' overflow at '+width);
       if(route==='desk'&&width===390)await shot('phone');

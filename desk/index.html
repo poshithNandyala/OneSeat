@@ -8,7 +8,7 @@
 <body>
 <header><div class="shell bar">
  <a class="logo" href="#desk"><img src="./mark.svg" width="36" height="36" alt="">OneSeat</a>
- <nav aria-label="Main"><a href="#desk" aria-current="page">Print desk</a><a href="#lab">Coordination lab</a><a href="#kit">Developer kit</a></nav>
+ <nav aria-label="Main"><a href="#desk" aria-current="page">Print desk</a><a href="#lab"><span>Coordination&nbsp;</span>lab</a><a href="#plan">Event planner</a><a href="#kit"><span>Developer&nbsp;</span>kit</a></nav>
  <div class="tools"><button id="logBtn" title="Agent log" aria-label="Agent log"></button><button id="settingsBtn" title="Model settings" aria-label="Model settings" aria-expanded="false"></button><button title="Change presenter" id="profile" aria-label="Change presenter"></button></div>
 </div></header>
 <main class="shell">
@@ -16,7 +16,7 @@
   <div class="hero">
    <img src="./print.svg" alt="" class="machine">
    <div class="hero-copy">
-   <div class="kicker"><i></i>LastPrint <span> / </span> Campus symposium</div>
+   <div class="kicker"><i></i>Campus symposium <span> / </span> One hold per pass</div>
    <h1>Poster print desk</h1>
    <p id="intro">Compare three shops. Hold one slot. Make your session.</p>
    <form id="agentForm" autocomplete="off">
@@ -35,10 +35,11 @@
   <div id="labTeaser"></div>
  </section>
  <section id="lab" hidden></section>
+ <section id="plan" hidden></section>
  <section id="kit" hidden></section>
  <div id="loading" role="status">Opening a private sample room…</div>
 </main>
-<footer class="shell spread"><span>OneSeat &nbsp; / &nbsp; Sample event · No payments or print orders</span><div class="flex"><button id="mode">Guided demo</button><button id="reset">Reset room</button></div></footer>
+<footer class="shell spread"><span>OneSeat &nbsp; / &nbsp; Sample event · No payments or print orders &nbsp; · &nbsp; <a href="https://github.com/poshithNandyala/OneSeat" target="_blank" rel="noreferrer">Source code ↗</a></span><div class="flex"><button id="mode">Guided demo</button><button id="reset">Reset room</button></div></footer>
 <div id="toast" hidden role="status"></div>
 <script type="module" src="./app.js"></script>
 </body></html>

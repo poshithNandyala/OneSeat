@@ -1,5 +1,7 @@
 # OneSeat · Compare many offers, hold one place
 
+[Website](https://oneseat-poshith.vercel.app/) · [Source](https://github.com/poshithNandyala/OneSeat) · [Organizer planner](https://oneseat-poshith.vercel.app/#plan) · [Evidence](research/README.md)
+
 ## Short description
 
 OneSeat helps independent websites share scarce event capacity. A browser agent checks offers with permission, finds a plan that fits more people when possible and lets each person approve one temporary hold per pass.
@@ -16,11 +18,12 @@ Each shop publishes a network that the desk can load in the browser. A visitor c
 
 A plan creates no hold. A person reviews the exact slot, cost and duration. The shared event database enforces one live hold per pass and one pass per slot. In the coordination lab, deliberately lose the reply after the database commits, try a competing request and recover the original receipt.
 
-The reusable planner also accepts workshop seats. Developers can change the example, download the adapters and reproduce a comparison across 512 synthetic eligibility patterns. The demo runs a scripted model by default. Visitors can opt into direct inference with their own provider key.
+An organizer can open a second example or import an anonymous CSV with up to 200 passes. The browser identifies which group has too few options and lets the organizer test where one additional seat would help. Imports and exports stay on the device. The reusable planner also accepts workshop seats. Developers can change the example, download the adapters and reproduce a comparison across 512 synthetic eligibility patterns. The demo runs a scripted model by default. Visitors can opt into direct inference with their own provider key.
 
 ## What we tested
 
 - In all 512 small eligibility patterns, the planner matched the maximum possible attendance. First come did so in 417 patterns and fewest-options-first in 497. The counts describe this experiment only.
+- We simulated workshop matching with 702 completed survey responses. A fewest-options-first baseline tied the exact solver for attendance across every time window. We have not measured an attendance change at a live event.
 - Across 200 pairs of competing database requests, exactly one succeeded per pair.
 - The scope is one participating program with an authoritative inventory pool. The demonstration assumes a trusted organizer and valid passes. No real printing, payments or external orders take place.
 
@@ -35,14 +38,16 @@ Use a new room with the default settings. Record your own explanation in English
 | 36–52 | Show the answer and return to the lab. Expand the arrival table. | Asha arrives at 4:40 instead of 4:35. Noor now has a route. A plan reserves nothing. |
 | 52–63 | Delay South by 11 minutes. Restore South. | When a real constraint rules out a route, the count falls back to two. |
 | 63–91 | Prepare requests, approve South, try North, then recover South. | Even if the first reply disappears, the second request cannot block another slot. Show the receipt. |
-| 91–105 | Open the developer kit, fill Lab A and run the benchmark. | The same planner fits workshops. The comparison is reproducible with synthetic data. |
+| 91–105 | Open the Event planner. Add a seat at Studio B. | A different event can use its own data privately. Show exactly which shortage a seventh seat fixes. |
 | 105–110 | Return to the two plans. | Agents can compare freely while a shared program limits how much one pass can hold. |
 
 ## Release checklist
 
 - [ ] Confirm team eligibility and registration. Review the [official rules](https://cognizant-agenticweb.devpost.com/rules) and the [specification](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/worldwide_agentic_web_mvp_spec.md) applicable at the opening of the challenge.
-- [ ] Publish the clean source with licenses and original work attribution. Document which components were built during the competition.
-- [ ] Deploy the four origins over HTTPS and rerun the checker against the public URLs. Exercise the public flow on a fresh browser, including real inference and the lost reply. Keep access free through judging.
+- [x] Publish the source with licenses and runtime attribution.
+- [ ] Document which components were built during the competition.
+- [x] Deploy the four public origins. Run the official scripted checks, open a fresh browser and recover a lost reply.
+- [ ] Verify real provider acceptance on the hosted page and keep access free through judging.
 - [ ] Collect independent evidence of the problem. Ask a campus organizer for anonymized counts of unclaimed or duplicate holds and missed deadlines. Measure whether a voluntary switch would help, with no personal data in the submission. Do not imply deployment or adoption without evidence.
 - [ ] Record the entrant’s own explanation and browser footage under two minutes. Use only authorized visuals, brands and audio. Publish on YouTube and verify public access.
 - [ ] Submit the public desk URL, description, video link, at least one screenshot, and links to the reusable components. If using Otari, include account email and genuine feedback in the appropriate Devpost fields only.

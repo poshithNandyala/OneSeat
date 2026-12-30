@@ -7,7 +7,7 @@ const save=(file,data)=>fs.writeFile(file,JSON.stringify(data,null,2)+'\n');
 const rules=parseHocon(await read('kit/templates/network.hocon')).commondefs.replacement_strings;
 const fn=description=>({description,parameters:{type:'object',properties:{request:{type:'string',description:'The question in plain language.'}},additionalProperties:false,required:['request']}});
 for(const site of Object.values(sites)){
-  const {id,network,front,origin,brand}=site,dir='dist/'+id+'/';
+  const {id,network,front,origin,brand}=site,dir=(process.env.ONESEAT_STAGE==='yes'?'test-output/stage/':'dist/')+id+'/';
   const desk=id==='desk',peers=desk?Object.values(sites).slice(1):[];
   const description=desk?'Compare A0 print slots for a session, explain travel time, and check the status of a reviewed hold.':'Read the public A0 price and sample pickup time for '+brand+'.';
   const sample_queries=desk?['Can I make the 5 pm poster session?', 'Compare all three print shops.', 'Check my hold status.', 'Can you pay the printer?']:['What does an A0 poster cost?', 'When can I collect it?', 'What sizes do you offer?', 'Can you book a slot?'];

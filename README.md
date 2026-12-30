@@ -1,10 +1,40 @@
 # OneSeat
 
+[**Open the website**](https://oneseat-poshith.vercel.app/) · [Compare plans](https://oneseat-poshith.vercel.app/#lab) · [Plan your event](https://oneseat-poshith.vercel.app/#plan) · [Developer kit](https://oneseat-poshith.vercel.app/#kit)
+
+[![Verify OneSeat](https://github.com/poshithNandyala/OneSeat/actions/workflows/verify.yml/badge.svg)](https://github.com/poshithNandyala/OneSeat/actions/workflows/verify.yml)
+
+
 **An agent can compare three offers. Should it be able to block three people’s places?**
 
 OneSeat coordinates limited capacity inside a participating program. It helps people compare offers, suggests who could use each slot and enforces one active hold per issued pass. Each slot can belong to only one pass at a time. The first experience is a campus print desk called LastPrint. The developer kit applies the same planner to workshop seats.
 
 ![OneSeat print desk](evidence/desk.png)
+
+## Try it in a minute
+
+1. Open the [coordination lab](https://oneseat-poshith.vercel.app/#lab). Three presenters can make the session if Asha arrives five minutes later. Delay South by eleven minutes and the third route disappears. Restore it.
+2. In the same lab, prepare two requests for one pass. Approve the first, lose its reply and try the second. The second fails even with a different operation ID. Recover the first receipt.
+3. Try the [organizer planner](https://oneseat-poshith.vercel.app/#plan). Three passes can use only Studio B and it has two seats. Add one seat there. Compare the result with adding it elsewhere.
+
+The free event service may take about a minute to wake after inactivity. The separate event planner works in your browser while the service starts. Sample holds are temporary and specific to your room.
+
+## Bring your own event
+
+![Anonymous CSV and shortage explanation](evidence/planner.png)
+
+The [batch planner](sdk/event.js) accepts up to 200 passes, 200 seats and 40 alternative sessions. Give each participant a short anonymous pass label. Rank valid choices starting at 1. Equal ranks are allowed. Blank or zero means unavailable. Keep labels free of commas. A minimal CSV looks like this.
+
+```csv
+Pass,A,B
+Capacity,1,1
+P01,1,2
+P02,1,
+```
+
+We expand capacity into individual seat columns. A rectangular Hungarian assignment maximizes attendance before minimizing total rank. Waiting costs more than the sum of all available ranks. For shortages, an alternating search from waiting passes finds a set of people who collectively have too few reachable seats. Adding one of those seats is a reproducible experiment. Review the proposed assignments before making any commitments. The browser never transmits the list during import, planning or export. No seat is reserved by this private planning tool.
+
+Our [evaluation](research/README.md) covers all 512 three-by-three eligibility patterns, 600 ranked groups, a 200-pass case and a hypothetical workshop using 702 completed survey responses. In the workshop simulation, serving the fewest-options group first reached the same attendance as the exact solver. See the [per-window results](evidence/workshop-simulation.json) and limitations.
 
 ## Run the demo
 
@@ -39,7 +69,7 @@ Try “My session starts at 4:45 pm and my budget is 450 rupees”. Review the p
 1. **Four websites.** The build generates a manifest, network JSON, discovery files, action bridge and browser runtime at each origin. See [desk manifest](http://127.0.0.1:4360/agent-manifest.json), [agent graph](http://127.0.0.1:4360/one_seat.network.json) and [browser runtime](http://127.0.0.1:4360/runtime/index.js). Cognizant’s build script validates every generated network. [Upstream revision and license](kit/UPSTREAM.md).
 2. **Browser agents.** The desk agent reads the pass, requests explicit permission for each approved publisher and loads its network in the browser. Only a fixed catalog question is accepted for partner calls. A partner read returns its published offer. The desk checks the fields against the event catalog before giving the feasibility agent any credit for that offer. Every agent action is read-only. The browser can explain, compare or check a receipt. Only the reviewed application controls initiate holds or releases.
 3. **Inference.** Guided demo uses a small, scripted model endpoint for reproducibility. Real network loading, tool execution, permission prompts, planner and database operations still run. Model settings support a visitor-supplied key for Otari, OpenAI or OpenRouter. A live provider may bill you and will receive your question and relevant tool results. The key stays in page memory until you reload or switch to guided mode. The tests intercept requests locally. Live provider acceptance and model quality are unverified.
-4. **Planner.** The [ES module](sdk/index.js) accepts domain adapters. It keeps active holds fixed, maximizes the number of feasible assignments, then minimizes total cost. Arrival time is the print cost. A preference ranking is the workshop cost. Search is exhaustive and intentionally capped at six passes and six units. [Adapter and HTTP guide](sdk/README.md).
+4. **Planner.** The [ES module](sdk/index.js) accepts domain adapters. It keeps active holds fixed, maximizes the number of feasible assignments, then minimizes total cost. Arrival time is the print cost. A preference ranking is the workshop cost. The print lab exhaustively enumerates up to six passes and units for easy inspection. The larger event planner uses the separate assignment algorithm above. [Adapter and HTTP guide](sdk/README.md).
 5. **Commitment.** A PostgreSQL transaction locks one room, handles expiry by database time and checks the offer and pass versions. Two partial unique indexes independently limit active holds. A review ID lasts 60 seconds and binds the exact request. Approval stores the outcome with the hold. A repeated request sees its original decision. A new request still faces the capacity rules. A hold lasts 120 seconds. Expiry is enforced on the next operation, including inventory reads. Rooms expire after 24 hours.
 
 ### Lost reply exercise
@@ -63,11 +93,20 @@ npm run test:conformance
 - For conformance, point AGENTIC_WEB_DIR at a checkout of [Cognizant’s repository](https://github.com/cognizant-ai-labs/agentic-web) containing conformance/check_site.mjs. The script runs the official scripted browser checker and partner checks. It writes local reports under test-output. Local HTTP and the loopback demo router produce warnings. A public HTTPS check with real inference remains necessary before submission.
 - [Synthetic benchmark](sdk/benchmark.js) enumerates nine independent yes/no decisions for a three-by-three matrix. Bit 3p+s permits presenter p to use shop s in the listed order. Walking and pickup preferences stay fixed. A separate assignment enumeration computes maximum attendance. Of 512 patterns, first come reaches it in 417, fewest-options-first in 497, and the exact solver in 512. These counts have no assumed real-world frequency. [Download the rows](evidence/oneseat-patterns.csv).
 
+### Live and public checks
+
+- For local language routing, install Ollama with `llama3:latest` on the machine serving the local demo. Open the print desk using the exact loopback address, open Model settings and choose **Use local Llama 3**. Run `npm run test:live` for six real inferences in Chrome. The model selects a read plan. The guided runner calls the browser tools and the interface derives its answer from verified terms. This local endpoint is disabled on hosted deployments. [Observed responses](evidence/llama3-local.json).
+- `npm run test:public` visits the four hosted origins in a fresh room. It performs sample reservations and triggers the deliberate failed response. It intercepts its own provider-key test. `npm run test:public -- --official` runs the public scripted conformance and partner checks using the checkout specified above.
+- Public [manifest](https://oneseat-poshith.vercel.app/agent-manifest.json) · [network](https://oneseat-poshith.vercel.app/one_seat.network.json) · [runtime](https://oneseat-poshith.vercel.app/runtime/index.js) · [North Press](https://oneseat-north-poshith.vercel.app/) · [Central Print](https://oneseat-central-poshith.vercel.app/) · [South Studio](https://oneseat-south-poshith.vercel.app/).
+- The official scripted checks passed over HTTPS. The official P2 real-provider check is separate and remains unverified. A visitor can bring a key. Never share keys or enter private data into the demo.
+
 ## Scope and deployment
 
 The people, shops, routes, prices and inventory are examples. One person can play every role within their private sample room. All four sites run from this repository. The event operator controls the participating pool. This demonstration cannot prevent duplicate holds placed outside it or identify a person who obtains multiple passes. It accepts no uploads or payments and sends no orders. Real use would require authenticated pass issuance, separate provider permissions, inventory reconciliation, capacity protection and a reviewed data-retention policy.
 
-For a hosted demo, choose four distinct HTTPS origins. Set ONESEAT_DESK, ONESEAT_NORTH, ONESEAT_CENTRAL and ONESEAT_SOUTH to the same four exact origins on every service, without trailing slashes. Set SITE to desk, north, central or south for each respective process. The platform provides PORT. Set NODE_ENV to production and provision a dedicated DATABASE_URL for the desk. Install dependencies, run `npm run build` with those origins and serve with `npm start`. Each origin needs the guided model endpoint. The desk also needs its database API. Verify /health on each, then rerun the official checks on the public sites and confirm how the production proxy handles dropped connections.
+This deployment uses [render.yaml](render.yaml) for the ledger and private PostgreSQL instance and four Vercel production projects for the websites. The free database expires on **29 January 2027 at 00:28 UTC**. The planner continues to work separately. See [Render free service limits](https://render.com/docs/free). The public frontend is published separately from the Git-based API. Run `npm run build:public` to produce four allowlisted Vercel directories under test-output/production. Deploy each directory only to its matching project. For forks, set all four origins and ONESEAT_BACKEND to your own API origin, change the domains in render.yaml and deploy/verify.mjs and verify that no links point to the original demo.
+
+For a self-hosted demo, choose four distinct HTTPS origins. Set ONESEAT_DESK, ONESEAT_NORTH, ONESEAT_CENTRAL and ONESEAT_SOUTH to the same four exact origins on every service, without trailing slashes. Set SITE to desk, north, central or south for each respective process. The platform provides PORT. Set NODE_ENV to production and provision a dedicated DATABASE_URL for the desk. Install dependencies, run `npm run build` with those origins and serve with `npm start`. Each origin needs the guided model endpoint. The desk also needs its database API. Verify /health on each, then rerun the official checks on the public sites and confirm how the production proxy handles dropped connections.
 
 [Submission draft and recording outline](SUBMISSION.md) · [Apache-2.0 license](LICENSE) · [Cognizant components](kit/UPSTREAM.md). The local DM Sans font is provided via Fontsource with its font license copied into each generated site.
 

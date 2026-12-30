@@ -1,5 +1,6 @@
 import {Engine,TraceBus} from './runtime/index.js';
 import {sites,here} from './config.js';
+import {commands} from './intent.js';
 import {verifyQuote} from './poster.js';
 import {$,audit,auditLog,esc,modal,confirmBox,icon,notify} from './ui.js';
 const routers={
@@ -19,6 +20,9 @@ function configure(){
    <label>Model name<input required id="model" value="" maxlength="120"></label>
    <label>API key<input required data-agent-check="key" type="password" autocomplete="off" placeholder="For this tab only" id="key"></label>
    <div class="buttons"><button type="button" class="neutral" id="clearKey">Use guided demo</button><button class="primary" data-agent-check="key-save" type="submit">Save settings</button></div></form>`;
+  if(here.id==='desk'&&location.origin==='http://127.0.0.1:4360'){
+    d.insertAdjacentHTML('beforeend','<p>Local option · Ollama runs Llama 3 on this computer to select a read plan. The guided runner executes it. The first request can take up to three minutes.</p><div class="buttons"><button class="neutral" id="useLlama">Use local Llama 3</button></div>');
+  }
   document.querySelector('header').after(d);
   const close=()=>{d.remove();$('settingsBtn').setAttribute('aria-expanded','false');$('settingsBtn').focus()};
   d.querySelector('[data-close]').onclick=close;
@@ -36,7 +40,8 @@ function configure(){
     model.value=settings.provider===lastProvider?settings.modelOverride:routers[lastProvider][1];
   };
   provider.onchange();
-  const done=()=>{key.value='';close();$('mode').textContent=settings.byokKey?'Live model':'Guided demo';audit($('mode').textContent+' selected.');notify($('mode').textContent+' enabled')};
+  const done=()=>{key.value='';close();$('mode').textContent=settings.local?'Llama 3 · local':settings.byokKey?'Live model':'Guided demo';audit($('mode').textContent+' selected.');notify($('mode').textContent+' enabled')};
+  if($('useLlama'))$('useLlama').onclick=()=>{settings={local:true};done()};
   $('clearKey').onclick=()=>{settings={};done()};
   $('modelForm').onsubmit=e=>{e.preventDefault();if(!key.value.trim()||!model.value.trim())return;
     settings={provider:provider.value,byokKey:key.value.trim(),routerOverride:provider.value==='otari'?'':routers[provider.value][0],modelOverride:model.value.trim()};done()};
@@ -71,6 +76,18 @@ export function initAgent(hooks={}){
     hooks.start?.(collected);audit(here.network+' · '+(settings.byokKey?'direct model':'guided demo'));
     status('Reading your request…');
     try{
+      if(settings.local&&!only){
+        status('Llama 3 is interpreting your question on this computer…');
+        const res=await fetch('/local/interpret',{method:'POST',headers:{'X-OneSeat':'desk','content-type':'application/json'},body:JSON.stringify({question}),signal:AbortSignal.timeout(170000)});
+        if(!res.ok)throw Error('Local inference unavailable');
+        const result=await res.json();
+        if(!Object.hasOwn(commands,result.route))throw Error('Unrecognized route');
+        audit('Local '+result.model+' · '+result.route+' · '+result.tokens+' tokens · '+result.elapsed+' ms');
+        question=commands[result.route];
+        if(!question){
+          answer('This desk can read print offers and check status. Only you can approve or release a hold.');return {};
+        }
+      }
       await engine.loadTop();
       const execute=engine.actions.execute.bind(engine.actions);
       engine.actions.execute=async(...args)=>{
@@ -91,12 +108,12 @@ export function initAgent(hooks={}){
       const text=String(out.text||'').slice(0,1400);
       const message=await hooks.finish?.({collected,question,only,seen,text});
       answer(message||text||'No verified answer available.');
-      audit('Turn finished · '+trace.events.filter(e=>e.kind==='model_call'&&e.phase==='end').length+' model steps');
+      audit('Turn finished · '+trace.events.filter(e=>e.kind==='model_call'&&e.phase==='end').length+' runtime steps');
       return collected;
     }catch(e){
       audit('Turn interrupted. No new reservation.');
       if(!settings.byokKey)console.warn(e.message);
-      answer('The agent could not finish this check. Try again or choose Guided demo in Model settings.');
+      answer(settings.local?'Could not complete a local check. Start Ollama with llama3 installed, or switch to Guided demo.':'The agent could not finish this check. Try again or choose Guided demo in Model settings.');
       return {};
     }finally{
       active=false;clearTimeout(timer);running=false;$('settingsBtn').disabled=false;

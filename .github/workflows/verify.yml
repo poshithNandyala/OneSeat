@@ -1,0 +1,46 @@
+name: Verify OneSeat
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: oneseat_ci
+          POSTGRES_USER: runner
+          POSTGRES_PASSWORD: ephemeral-ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U runner -d oneseat_ci"
+          --health-interval 5s
+          --health-timeout 4s
+          --health-retries 10
+    env:
+      ONESEAT_TEST_DB: postgresql://runner:ephemeral-ci-only@127.0.0.1:5432/oneseat_ci
+      CHROME: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: npm test
+      - name: Visit four local websites and test the failure lab
+        run: |
+          DATABASE_URL="$ONESEAT_TEST_DB" node server.mjs &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          curl -fsS --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:4360/health
+          npm run test:browser

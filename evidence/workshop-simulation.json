@@ -1,0 +1,126 @@
+{
+  "completed": 702,
+  "groups": [
+    101,
+    101,
+    100,
+    100,
+    100,
+    100,
+    100
+  ],
+  "seatsPerDay": 20,
+  "dayOrders": 120,
+  "stats": [
+    {
+      "window": 1,
+      "eligible": 167,
+      "firstMean": 167,
+      "firstMin": 167,
+      "firstMax": 167,
+      "fewestMean": 167,
+      "fewestMax": 167,
+      "exact": 167
+    },
+    {
+      "window": 2,
+      "eligible": 353,
+      "firstMean": 352.3,
+      "firstMin": 351,
+      "firstMax": 353,
+      "fewestMean": 353,
+      "fewestMax": 353,
+      "exact": 353
+    },
+    {
+      "window": 3,
+      "eligible": 581,
+      "firstMean": 578.48,
+      "firstMin": 575,
+      "firstMax": 581,
+      "fewestMean": 581,
+      "fewestMax": 581,
+      "exact": 581
+    },
+    {
+      "window": 4,
+      "eligible": 660,
+      "firstMean": 656.1,
+      "firstMin": 650,
+      "firstMax": 660,
+      "fewestMean": 660,
+      "fewestMax": 660,
+      "exact": 660
+    },
+    {
+      "window": 5,
+      "eligible": 639,
+      "firstMean": 636.12,
+      "firstMin": 630,
+      "firstMax": 639,
+      "fewestMean": 639,
+      "fewestMax": 639,
+      "exact": 639
+    },
+    {
+      "window": 6,
+      "eligible": 640,
+      "firstMean": 636,
+      "firstMin": 628,
+      "firstMax": 640,
+      "fewestMean": 640,
+      "fewestMax": 640,
+      "exact": 640
+    },
+    {
+      "window": 7,
+      "eligible": 669,
+      "firstMean": 663.2,
+      "firstMin": 649,
+      "firstMax": 669,
+      "fewestMean": 669,
+      "fewestMax": 669,
+      "exact": 669
+    },
+    {
+      "window": 8,
+      "eligible": 639,
+      "firstMean": 634.6,
+      "firstMin": 625,
+      "firstMax": 639,
+      "fewestMean": 639,
+      "fewestMax": 639,
+      "exact": 639
+    },
+    {
+      "window": 9,
+      "eligible": 535,
+      "firstMean": 533.4,
+      "firstMin": 530,
+      "firstMax": 535,
+      "fewestMean": 535,
+      "fewestMax": 535,
+      "exact": 535
+    },
+    {
+      "window": 10,
+      "eligible": 328,
+      "firstMean": 327.6,
+      "firstMin": 327,
+      "firstMax": 328,
+      "fewestMean": 328,
+      "fewestMax": 328,
+      "exact": 328
+    },
+    {
+      "window": 11,
+      "eligible": 186,
+      "firstMean": 186,
+      "firstMin": 186,
+      "firstMax": 186,
+      "fewestMean": 186,
+      "fewestMax": 186,
+      "exact": 186
+    }
+  ]
+}

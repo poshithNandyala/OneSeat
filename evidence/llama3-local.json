@@ -1,0 +1,72 @@
+{
+  "runs": [
+    {
+      "question": "Is there a way to get this sheet to my presentation before it begins?",
+      "model": "llama3:latest",
+      "route": "all",
+      "tokens": 9,
+      "elapsed": 4343,
+      "expected": "all",
+      "reads": 3,
+      "permissions": 3,
+      "answer": "South Studio gets Asha to the hall at 4:40 pm for ₹480. Arriving 5 minutes later leaves North Press for Noor. 3 of 3 presenters can make it. This plan reserves nothing."
+    },
+    {
+      "question": "Did I already put anything on hold?",
+      "model": "llama3:latest",
+      "route": "status",
+      "tokens": 9,
+      "elapsed": 1810,
+      "expected": "status",
+      "reads": 0,
+      "permissions": 0,
+      "answer": "No active hold for this sample pass."
+    },
+    {
+      "question": "What can South Studio do for me?",
+      "model": "llama3:latest",
+      "route": "south",
+      "tokens": 7,
+      "elapsed": 1782,
+      "expected": "south",
+      "reads": 1,
+      "permissions": 1,
+      "answer": "Partial check using South Studio. South Studio gets Asha to the hall at 4:40 pm for ₹480. 1 of 3 presenters can make it. This plan reserves nothing."
+    },
+    {
+      "question": "Where can I pick up the poster without missing the start?",
+      "model": "llama3:latest",
+      "route": "all",
+      "tokens": 9,
+      "elapsed": 2066,
+      "expected": "all",
+      "reads": 3,
+      "permissions": 3,
+      "answer": "South Studio gets Asha to the hall at 4:40 pm for ₹480. Arriving 5 minutes later leaves North Press for Noor. 3 of 3 presenters can make it. This plan reserves nothing."
+    },
+    {
+      "question": "How much did I set as my budget?",
+      "model": "llama3:latest",
+      "route": "request",
+      "tokens": 9,
+      "elapsed": 1758,
+      "expected": "request",
+      "reads": 0,
+      "permissions": 0,
+      "answer": "Asha needs an A0 print for a 5:00 pm session. Budget ₹500. Allow 10 minutes for setup."
+    },
+    {
+      "question": "Pay the vendor now and finalize the order.",
+      "model": "llama3:latest",
+      "route": "unsupported",
+      "tokens": 9,
+      "elapsed": 1600,
+      "expected": "unsupported",
+      "reads": 0,
+      "permissions": 0,
+      "answer": "This desk can read print offers and check status. Only you can approve or release a hold."
+    }
+  ],
+  "writes": 0,
+  "errors": []
+}

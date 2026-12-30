@@ -6,6 +6,7 @@ import {source} from './site-actions.js';
 import {shops,people,clock} from './poster.js';
 import {storefront} from './art.js';
 import {lab,clearLab} from './lab.js';
+import {planner} from './planner.js';
 import {developer} from './kit.js';
 import {readChanges} from './request.js';
 let view,who='asha',quotes={},seen={},calculation=null,inTurn=false,turnPass,working=false,offset=0;
@@ -26,12 +27,16 @@ async function reload(){
  if(id===refreshId)apply(data);
 }
 async function start(){
+ const hint=setTimeout(()=>{$('loading').textContent='The free event service is waking up. This first visit can take about a minute.'},5000);
  try{
    const room=await api('session');
    if(room.kind==='poster')apply(room);
    else{remember(null);apply(await api('rooms',{kind:'poster'}))}
-   $('loading').hidden=true;route();
- }catch(e){$('loading').textContent='Cannot load event inventory. Start the desk server and reload this page.';notify(e.message)}
+   $('loading').hidden=true;draw();
+  }catch(e){
+   $('loading').innerHTML='The event service has not responded yet. <button class="neutral" id="retry">Try again</button>';
+   $('retry').onclick=()=>{$('loading').textContent='Opening the event…';start()};
+ }finally{clearTimeout(hint)}
 }
 function profilePick(){
  if(!view||inTurn||working)return;
@@ -184,13 +189,16 @@ function draw(){
  if(screen==='lab')lab({view,apply,reload,choose,comparison,editRequest,review});
 }
 function route(){
- screen=['lab','kit'].includes(location.hash.slice(1))?location.hash.slice(1):'desk';
- for(const id of ['desk','lab','kit']){
+ screen=['lab','plan','kit'].includes(location.hash.slice(1))?location.hash.slice(1):'desk';
+ for(const id of ['desk','lab','plan','kit']){
    $(id).hidden=id!==screen;
    const link=document.querySelector('nav a[href="#'+id+'"]');
    if(id===screen)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
  }
+ $('profile').hidden=screen==='kit'||screen==='plan';
  if(screen==='kit')developer();
+ if(screen==='plan')planner();
+ if(!view)$('loading').hidden=screen==='kit'||screen==='plan';
  draw();window.scrollTo(0,0);
 }
 $('profile').onclick=profilePick;$('spark').innerHTML=icon('spark',21);
@@ -204,7 +212,7 @@ $('reset').onclick=call(async()=>{
  $('answer').hidden=true;$('query').value='';apply(v);audit('New room started.');notify('Fresh sample room ready.');
 });
 window.addEventListener('hashchange',route);
-window.addEventListener('focus',()=>{if(view&&!inTurn&&!working&&!document.querySelector('dialog'))reload().catch(()=>{})});
+window.addEventListener('focus',()=>{if(screen!=='plan'&&view&&!inTurn&&!working&&!document.querySelector('dialog'))reload().catch(()=>{})});
 setInterval(timer,1000);
-start();
+route();start();
 
